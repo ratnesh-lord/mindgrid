@@ -2,6 +2,7 @@ package com.mindgrid.app.ui.screens
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -149,22 +151,11 @@ fun GameScreen(request: PlayRequest) {
                 ui.error != null -> ErrorState(ui.error!!, onBack = { nav.pop() })
                 ui.loading -> LoadingState(vm.mode)
                 else -> {
-                    InfoStrip(vm, ui)
+                    StatusArea(vm, ui)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         val ctx = BoardContext(vm, settings, ui.toast, enabled = finish == null && !ui.paused, play = play)
                         PuzzleBoard(ui, ctx, Modifier.fillMaxSize())
                         if (ui.paused) PausedOverlay(onResume = { vm.setPaused(false) })
-                        Column(Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp)) {
-                            AnimatedVisibility(ui.newMechanics.isNotEmpty(), enter = fadeIn() + slideInVertically(), exit = fadeOut() + slideOutVertically()) {
-                                MechanicsBanner(ui.newMechanics, onDismiss = vm::dismissMechanics)
-                            }
-                        }
-                        Column(Modifier.align(Alignment.BottomCenter).padding(12.dp)) {
-                            AnimatedVisibility(ui.toast != null, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {
-                                val t = ui.toast
-                                if (t != null) ToastCard(t.message, t.kind, onDismiss = vm::dismissToast)
-                            }
-                        }
                     }
                     Toolbar(vm, ui)
                 }
@@ -208,13 +199,38 @@ private fun GameHeader(vm: GameViewModel, ui: GameUi, onBack: () -> Unit, onTuto
     }
 }
 
+/**
+ * Messages (hints, new mechanics) replace the info strip above the board instead of covering the board,
+ * so they never block a tap.
+ */
+@Composable
+private fun StatusArea(vm: GameViewModel, ui: GameUi) {
+    val toast = ui.toast
+    LaunchedEffect(ui.newMechanics) {
+        if (ui.newMechanics.isNotEmpty()) {
+            delay(7000)
+            vm.dismissMechanics()
+        }
+    }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).animateContentSize().padding(horizontal = 16.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            toast != null -> ToastCard(toast.message, toast.kind, onDismiss = vm::dismissToast)
+            ui.newMechanics.isNotEmpty() -> MechanicsBanner(ui.newMechanics, onDismiss = vm::dismissMechanics)
+            else -> InfoStrip(vm, ui)
+        }
+    }
+}
+
 @Composable
 private fun InfoStrip(vm: GameViewModel, ui: GameUi) {
     val g = ui.generated ?: return
     val state = ui.state ?: return
     val rules = vm.mode.rules
     val progress = rules.progress(g.puzzle, state)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TierBadge(g.spec.difficulty)
             Text(g.info.variantLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -314,7 +330,7 @@ private fun PausedOverlay(onResume: () -> Unit) {
 
 @Composable
 private fun MechanicsBanner(items: List<String>, onDismiss: () -> Unit) {
-    SoftCard(Modifier.fillMaxWidth().padding(top = 8.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+    SoftCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primaryContainer, padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(10.dp))
@@ -334,7 +350,7 @@ private fun ToastCard(message: String, kind: ToastKind, onDismiss: () -> Unit) {
         ToastKind.WARN -> MaterialTheme.colorScheme.errorContainer
         ToastKind.INFO -> MaterialTheme.colorScheme.surfaceVariant
     }
-    SoftCard(Modifier.fillMaxWidth(), color = color, onClick = onDismiss) {
+    SoftCard(Modifier.fillMaxWidth(), color = color, onClick = onDismiss, padding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (kind == ToastKind.HINT) {
                 Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
