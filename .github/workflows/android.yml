@@ -45,6 +45,9 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "MINDGRID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
+      - name: Compile the app (debug APK)
+        run: ./gradlew --stacktrace :app:assembleDebug
+
       - name: Puzzle engine tests (generation at scale, solvability, rules)
         run: ./gradlew --stacktrace engineTests
 
@@ -56,7 +59,7 @@ jobs:
           MINDGRID_KEYSTORE_PASSWORD: ${{ secrets.MINDGRID_KEYSTORE_PASSWORD }}
           MINDGRID_KEY_ALIAS: ${{ secrets.MINDGRID_KEY_ALIAS }}
           MINDGRID_KEY_PASSWORD: ${{ secrets.MINDGRID_KEY_PASSWORD }}
-        run: ./gradlew --stacktrace :app:assembleRelease :app:assembleDebug
+        run: ./gradlew --stacktrace :app:assembleRelease
 
       - name: Lint
         continue-on-error: true

@@ -342,7 +342,7 @@ fun NonogramBoard(p: NonogramPuzzle, s: NonogramState, ctx: BoardContext, modifi
                 // Clues.
                 for (r in 0 until p.h) {
                     val done = NonogramRules.rowDone(p, s, r)
-                    val clue = p.rowClues[r].ifEmpty { intArrayOf(0) }
+                    val clue = p.rowClues[r].let { if (it.isEmpty()) intArrayOf(0) else it }
                     clue.forEachIndexed { k, v ->
                         val x = ox - (clue.size - k) * cell * 0.62f + cell * 0.12f
                         drawTextCentered(text, v.toString(), Offset(x, oy + r * cell + cell / 2), cell * 0.42f, if (done) palette.muted else palette.ink, FontWeight.SemiBold)
@@ -350,7 +350,7 @@ fun NonogramBoard(p: NonogramPuzzle, s: NonogramState, ctx: BoardContext, modifi
                 }
                 for (col in 0 until p.w) {
                     val done = NonogramRules.colDone(p, s, col)
-                    val clue = p.colClues[col].ifEmpty { intArrayOf(0) }
+                    val clue = p.colClues[col].let { if (it.isEmpty()) intArrayOf(0) else it }
                     clue.forEachIndexed { k, v ->
                         val y = oy - (clue.size - k) * cell * 0.62f + cell * 0.12f
                         drawTextCentered(text, v.toString(), Offset(ox + col * cell + cell / 2, y), cell * 0.42f, if (done) palette.muted else palette.ink, FontWeight.SemiBold)

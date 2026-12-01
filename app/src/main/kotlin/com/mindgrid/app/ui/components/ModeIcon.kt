@@ -40,7 +40,7 @@ private fun DrawScope.drawGlyph(modeId: String, tint: Color) {
     val s = w / 12f
     val stroke = Stroke(width = s * 1.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     fun p(x: Float, y: Float) = Offset(x * w, y * h)
-    fun poly(vararg pts: Offset, color: Color = tint, close: Boolean = false) {
+    fun poly(pts: List<Offset>, color: Color = tint, close: Boolean = false) {
         val path = Path()
         path.moveTo(pts[0].x, pts[0].y)
         for (i in 1 until pts.size) path.lineTo(pts[i].x, pts[i].y)
@@ -49,25 +49,25 @@ private fun DrawScope.drawGlyph(modeId: String, tint: Color) {
     }
     when (modeId) {
         "dot_connect" -> {
-            poly(p(0.15f, 0.2f), p(0.15f, 0.8f), p(0.85f, 0.8f), color = pieceColor(0))
-            poly(p(0.45f, 0.2f), p(0.85f, 0.2f), p(0.85f, 0.5f), color = pieceColor(1))
+            poly(listOf(p(0.15f, 0.2f), p(0.15f, 0.8f), p(0.85f, 0.8f)), color = pieceColor(0))
+            poly(listOf(p(0.45f, 0.2f), p(0.85f, 0.2f), p(0.85f, 0.5f)), color = pieceColor(1))
             drawCircle(pieceColor(0), s * 1.6f, p(0.15f, 0.2f)); drawCircle(pieceColor(0), s * 1.6f, p(0.85f, 0.8f))
             drawCircle(pieceColor(1), s * 1.6f, p(0.45f, 0.2f)); drawCircle(pieceColor(1), s * 1.6f, p(0.85f, 0.5f))
         }
         "zip" -> {
-            poly(p(0.15f, 0.15f), p(0.85f, 0.15f), p(0.85f, 0.5f), p(0.15f, 0.5f), p(0.15f, 0.85f), p(0.85f, 0.85f))
+            poly(listOf(p(0.15f, 0.15f), p(0.85f, 0.15f), p(0.85f, 0.5f), p(0.15f, 0.5f), p(0.15f, 0.85f), p(0.85f, 0.85f)))
             drawCircle(tint, s * 1.8f, p(0.15f, 0.15f)); drawCircle(tint, s * 1.8f, p(0.85f, 0.85f))
         }
         "number_trail" -> {
-            poly(p(0.15f, 0.85f), p(0.5f, 0.5f), p(0.85f, 0.85f), p(0.85f, 0.15f))
+            poly(listOf(p(0.15f, 0.85f), p(0.5f, 0.5f), p(0.85f, 0.85f), p(0.85f, 0.15f)))
             for (pt in listOf(p(0.15f, 0.85f), p(0.5f, 0.5f), p(0.85f, 0.85f), p(0.85f, 0.15f))) drawCircle(tint, s * 1.5f, pt)
         }
-        "one_line" -> poly(p(0.5f, 0.08f), p(0.92f, 0.4f), p(0.75f, 0.92f), p(0.25f, 0.92f), p(0.08f, 0.4f), p(0.5f, 0.08f), p(0.75f, 0.92f), close = false)
+        "one_line" -> poly(listOf(p(0.5f, 0.08f), p(0.92f, 0.4f), p(0.75f, 0.92f), p(0.25f, 0.92f), p(0.08f, 0.4f), p(0.5f, 0.08f), p(0.75f, 0.92f)), close = false)
         "maze" -> {
-            poly(p(0.1f, 0.1f), p(0.9f, 0.1f), p(0.9f, 0.9f), p(0.35f, 0.9f))
-            poly(p(0.1f, 0.3f), p(0.1f, 0.9f))
-            poly(p(0.3f, 0.3f), p(0.7f, 0.3f), p(0.7f, 0.7f))
-            poly(p(0.3f, 0.5f), p(0.3f, 0.7f), p(0.5f, 0.7f))
+            poly(listOf(p(0.1f, 0.1f), p(0.9f, 0.1f), p(0.9f, 0.9f), p(0.35f, 0.9f)))
+            poly(listOf(p(0.1f, 0.3f), p(0.1f, 0.9f)))
+            poly(listOf(p(0.3f, 0.3f), p(0.7f, 0.3f), p(0.7f, 0.7f)))
+            poly(listOf(p(0.3f, 0.5f), p(0.3f, 0.7f), p(0.5f, 0.7f)))
         }
         "mini_sudoku", "classic_sudoku" -> {
             val n = if (modeId == "mini_sudoku") 2 else 3
@@ -115,7 +115,7 @@ private fun DrawScope.drawGlyph(modeId: String, tint: Color) {
         "pattern_logic" -> {
             drawCircle(tint, w * 0.18f, p(0.25f, 0.25f))
             drawRect(tint.copy(alpha = 0.6f), Offset(w * 0.58f, h * 0.08f), Size(w * 0.34f, h * 0.34f))
-            poly(p(0.25f, 0.6f), p(0.42f, 0.9f), p(0.08f, 0.9f), close = true)
+            poly(listOf(p(0.25f, 0.6f), p(0.42f, 0.9f), p(0.08f, 0.9f)), close = true)
             drawCircle(tint.copy(alpha = 0.4f), w * 0.18f, p(0.75f, 0.75f), style = stroke)
         }
         "color_sort" -> {
