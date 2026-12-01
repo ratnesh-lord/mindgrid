@@ -1,0 +1,114 @@
+package com.mindgrid.app
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.mindgrid.app.game.CareerPlay
+import com.mindgrid.app.ui.screens.GameScreen
+import com.mindgrid.engine.catalog.GameCatalog
+import com.mindgrid.engine.dotconnect.DotPuzzle
+import com.mindgrid.engine.numbertrail.TrailPuzzle
+import com.mindgrid.engine.queens.QueensPuzzle
+import com.mindgrid.engine.sudoku.SudokuPuzzle
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Drives real boards with touch input: drags along paths, taps cells and keypad buttons, and checks that
+ * each puzzle reaches the completion screen.
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class TouchInteractionTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun open(modeId: String, level: Int): Any {
+        val container = TestEnv.container()
+        rule.setContent { TestHost(container) { GameScreen(CareerPlay(modeId, level)) } }
+        rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag("board")).fetchSemanticsNodes().isNotEmpty() }
+        // A fresh database has seen no puzzles, so the session shows exactly the career puzzle.
+        return GameCatalog.generate(GameCatalog.careerSpec(modeId, level)).puzzle
+    }
+
+    private fun awaitWin() {
+        rule.waitUntil(15_000) {
+            rule.onAllNodes(hasText("Next level")).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun dotConnectIsSolvedByDragging() {
+        val p = open("dot_connect", 1) as DotPuzzle
+        for (path in p.solution) {
+            rule.onNodeWithTag("board").performTouchInput {
+                val cw = width / p.w.toFloat()
+                val ch = height / p.h.toFloat()
+                fun center(c: Int) = Offset((c % p.w) * cw + cw / 2, (c / p.w) * ch + ch / 2)
+                down(center(path[0]))
+                for (cell in path.drop(1)) {
+                    moveTo(center(cell))
+                }
+                up()
+            }
+            rule.waitForIdle()
+        }
+        awaitWin()
+    }
+
+    @Test
+    fun numberTrailIsSolvedWithDiagonalDrags() {
+        val p = open("number_trail", 1) as TrailPuzzle
+        rule.onNodeWithTag("board").performTouchInput {
+            val cw = width / p.size.toFloat()
+            fun center(c: Int) = Offset((c % p.size) * cw + cw / 2, (c / p.size) * cw + cw / 2)
+            down(center(p.trail[0]))
+            for (cell in p.trail.drop(1)) moveTo(center(cell))
+            up()
+        }
+        awaitWin()
+    }
+
+    @Test
+    fun queensAreSolvedByTapping() {
+        val p = open("n_queens", 2) as QueensPuzzle
+        val cells = p.solutionCells() - p.fixed
+        for (cell in cells) {
+            rule.onNodeWithTag("board").performTouchInput {
+                val cw = width / p.n.toFloat()
+                click(Offset((cell % p.n) * cw + cw / 2, (cell / p.n) * cw + cw / 2))
+                if (p.variant == com.mindgrid.engine.queens.QueensVariant.REGIONS) {
+                    advanceEventTime(400)
+                    click(Offset((cell % p.n) * cw + cw / 2, (cell / p.n) * cw + cw / 2))
+                }
+            }
+            rule.waitForIdle()
+        }
+        awaitWin()
+    }
+
+    @Test
+    fun miniSudokuIsSolvedWithTheKeypad() {
+        val p = open("mini_sudoku", 1) as SudokuPuzzle
+        val n = p.layout.size
+        for (cell in 0 until n * n) {
+            if (p.givens[cell] != 0) continue
+            rule.onNodeWithTag("board").performTouchInput {
+                val cw = width / n.toFloat()
+                click(Offset((cell % n) * cw + cw / 2, (cell / n) * cw + cw / 2))
+            }
+            rule.onNodeWithTag("digit-${p.solution[cell]}").performClick()
+            rule.waitForIdle()
+        }
+        awaitWin()
+    }
+}

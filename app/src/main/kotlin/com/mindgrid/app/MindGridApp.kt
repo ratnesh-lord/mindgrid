@@ -1,8 +1,14 @@
 package com.mindgrid.app
 
 import android.app.Application
-import com.mindgrid.app.data.SkeletonDatabase
 
 class MindGridApp : Application() {
-    val database: SkeletonDatabase by lazy { SkeletonDatabase.create(this) }
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        container.sound.load()
+    }
 }
