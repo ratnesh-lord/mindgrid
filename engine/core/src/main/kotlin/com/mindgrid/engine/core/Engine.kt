@@ -50,6 +50,8 @@ interface GameRules<P : Any, S : Any> {
     fun moves(state: S): Int
     fun mistakes(state: S): Int
     fun hint(puzzle: P, state: S): Hint<S>?
+    /** Maximum undos per level, or null for unlimited. */
+    fun undoLimit(puzzle: P): Int? = null
     fun encode(state: S): String
     fun decode(puzzle: P, data: String): S?
 }
