@@ -2,6 +2,7 @@ package com.mindgrid.app
 
 import android.content.Context
 import android.os.Looper
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.test.core.app.ApplicationProvider
@@ -54,6 +55,11 @@ fun TestHost(container: AppContainer, dark: Boolean = false, accent: AccentTheme
             LocalContainer provides container,
             LocalNavigator provides Navigator(),
             LocalSettings provides settings,
-        ) { content() }
+        ) {
+            androidx.compose.material3.Surface(
+                androidx.compose.ui.Modifier.fillMaxSize(),
+                color = androidx.compose.material3.MaterialTheme.colorScheme.background,
+            ) { content() }
+        }
     }
 }

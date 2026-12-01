@@ -52,10 +52,19 @@ class ScreenshotTest {
             }
         }
         if (waitForBoard) rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag("board")).fetchSemanticsNodes().isNotEmpty() }
-        rule.mainClock.advanceTimeBy(1500)
-        rule.waitForIdle()
+        settle()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         FileOutputStream(File(out, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Lets database flows (which emit on background threads) reach the UI before capturing. */
+    private fun settle() {
+        repeat(6) {
+            rule.mainClock.advanceTimeBy(300)
+            rule.waitForIdle()
+            Thread.sleep(150)
+        }
+        rule.waitForIdle()
     }
 
     @Test
@@ -102,8 +111,7 @@ class ScreenshotTest {
             index.intValue = i
             rule.waitForIdle()
             rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag("board")).fetchSemanticsNodes().isNotEmpty() }
-            rule.mainClock.advanceTimeBy(1200)
-            rule.waitForIdle()
+            settle()
             val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
             FileOutputStream(File(out, "board_%02d_%s.png".format(i + 1, mode.id))).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

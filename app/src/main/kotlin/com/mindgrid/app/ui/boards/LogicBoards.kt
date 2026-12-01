@@ -227,11 +227,14 @@ fun LightUpBoard(p: LightUpPuzzle, s: LightUpState, ctx: BoardContext, modifier:
         ) {
             val cw = size.width / p.w
             val glow = Color(0xFFFFD45C)
+            // White cells need clear contrast with the black walls in both themes.
+            val white = if (palette.dark) Color(0xFF323C4B) else palette.cell
             for (i in 0 until p.w * p.h) {
                 val x = (i % p.w) * cw
                 val y = (i / p.w) * cw
                 if (p.isWhite(i)) {
-                    drawRect(if (lit[i]) glow.copy(alpha = if (palette.dark) 0.3f else 0.38f) else palette.cell, Offset(x, y), Size(cw, cw))
+                    drawRect(white, Offset(x, y), Size(cw, cw))
+                    if (lit[i]) drawRect(glow.copy(alpha = if (palette.dark) 0.32f else 0.38f), Offset(x, y), Size(cw, cw))
                     val center = Offset(x + cw / 2, y + cw / 2)
                     if (s.bulbs[i]) {
                         drawCircle(if (clashes[i]) palette.bad else glow, cw * 0.3f, center)

@@ -1,0 +1,138 @@
+# MINDGRID — Train Your Brain
+
+A free, offline Android brain-training puzzle game with **16 puzzle types** and **endless,
+procedurally generated levels**. Every puzzle is generated on the phone from a seed and checked by a solver
+before you see it, so levels never run out and are never impossible.
+
+* Kotlin · Jetpack Compose (Material 3) · MVVM · Room · DataStore · Coroutines/Flow
+* Android 10+ (minSdk 29), targets Android 16 (targetSdk 36)
+* No ads, no accounts, no internet permission. Everything works offline.
+
+## Download
+
+The latest APK is published by CI on every push to `main`:
+**[Releases → latest → `mindgrid.apk`](../../releases/latest)**.
+
+1. Open the link on your phone and download `mindgrid.apk`.
+2. When Android asks, allow *Install unknown apps* for your browser, then install.
+3. Updates install over the previous version. (CI signs with a cached key; see *Signing* below.)
+
+Screenshots of every screen and board are attached to the same release (`screenshots.zip`). They are
+also on the [`ci-artifacts`](../../tree/ci-artifacts) branch.
+
+## Games
+
+| Path Puzzles | Number Puzzles | Logic & Strategy |
+|---|---|---|
+| **Dot Connect**: join coloured pairs; fill the board from Normal | **Mini Sudoku**: 4×4 → 6×6 → 9×9, X-Sudoku at the top | **N-Queens**: classic, open board, and colour-region boards |
+| **Zip**: one path through 1…N; walls, shapes, must-visit cells, time attack | **Classic Sudoku**: 9×9 rated by the hardest technique needed | **Light Up**: light every cell with bulbs (Akari) |
+| **Number Trail**: trace numbers in order; odd/even/descending/rocks/move limit/countdown/memory/hidden-number variations | **Number Path**: a route whose numbers add up to the target | **Nonogram**: reveal generated pixel art |
+| **One Line**: trace the figure in one stroke (double and one-way lines) | **2048**: reach the goal tile; every level is checked by a solver bot | **Memory Grid**: recall patterns and sequences |
+| **Maze Logic**: keys, doors and fog | **Patches**: LinkedIn-style rectangle division (Shikaku variant) | **Pattern Logic**: Raven-style matrices and number sequences |
+| | | **Color Sort**: sort colours into tubes |
+
+Every game has its own endless career (Beginner → Easy → Normal → Medium → Hard → Expert → Master →
+Insane, then Insane forever) plus free play at any difficulty. Each game also has a daily puzzle, its own
+statistics and a tutorial. On top of that there are 3 featured dailies, a weekly challenge, XP and
+player levels, 31 achievements, personal bests, colour themes unlocked by level, dark/light mode,
+haptics, synthesised sound effects, hints that explain their reasoning, undo/redo, pause, autosave and
+shareable puzzle codes.
+
+### Rule notes
+
+* **Patches** follows LinkedIn's game (launched March 2026), which is a Shikaku variant. You divide the
+  grid into rectangles, each holding exactly one clue. The number is the area, and the icon fixes the
+  shape (square, wide, tall or any). Some clues show only a shape. On Hard and above, grey holes act as
+  obstacles.
+* **Number Trail**: the board is full of numbers and every step goes to a neighbouring cell, diagonals
+  included. A random arrangement can't be traced, so the generator places the sequence along a hidden
+  king-move path.
+* **N-Queens** includes the classic problem (with pre-placed queens and restricted squares in special
+  challenges), the open problem (any valid arrangement), and a colour-region variant (one queen per row,
+  column and region; queens may not touch).
+
+## Build from source
+
+Requirements: **JDK 17 or 21** and the **Android SDK** (Android Studio Ladybug or newer installs it).
+The build uses Gradle 9.7.1 (wrapper), AGP 9.5, Kotlin 2.4.21 and compileSdk 37.1.
+
+```bash
+git clone https://github.com/ratnesh-lord/mindgrid.git
+cd mindgrid
+# point Gradle at your SDK if ANDROID_HOME isn't set:
+echo "sdk.dir=$HOME/Android/Sdk" > local.properties
+
+./gradlew :app:assembleDebug          # debug APK
+./gradlew engineTests                 # puzzle engine tests (pure JVM)
+./gradlew :app:testDebugUnitTest      # app tests: Room, save/resume, touch, screenshots (Robolectric)
+```
+
+Or open the folder in Android Studio and press **Run**.
+
+### APK outputs
+
+| Command | Output |
+|---|---|
+| `./gradlew :app:assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk` (id `com.mindgrid.app.debug`) |
+| `./gradlew :app:assembleRelease` | `app/build/outputs/apk/release/app-release.apk` (minified with R8) |
+| `./gradlew :app:bundleRelease` | `app/build/outputs/bundle/release/app-release.aab` (for Google Play) |
+
+Install a built APK with `adb install -r app/build/outputs/apk/release/app-release.apk`.
+
+### Signing
+
+Without a release key, release builds are signed with the debug key so they still install. To sign with
+your own key:
+
+```bash
+keytool -genkeypair -v -keystore mindgrid.jks -alias mindgrid -keyalg RSA -keysize 2048 -validity 10000
+export MINDGRID_KEYSTORE_PATH=$PWD/mindgrid.jks
+export MINDGRID_KEYSTORE_PASSWORD=...  MINDGRID_KEY_ALIAS=mindgrid  MINDGRID_KEY_PASSWORD=...
+./gradlew :app:assembleRelease
+```
+
+In CI, add the repository secrets `MINDGRID_KEYSTORE_BASE64` (`base64 -w0 mindgrid.jks`),
+`MINDGRID_KEYSTORE_PASSWORD`, `MINDGRID_KEY_ALIAS` and `MINDGRID_KEY_PASSWORD`. Never commit the keystore.
+
+## Continuous integration
+
+`.github/workflows/android.yml` runs on every push:
+
+1. compiles the debug APK;
+2. runs the engine tests: thousands of generated puzzles verified for solvability and, where the puzzle
+   type needs it, a unique solution; rule validation; determinism; duplicate detection; difficulty rising
+   with tier;
+3. runs the app tests on Robolectric: Room persistence, statistics, saving and restoring a game in
+   progress, finishing a career level through the ViewModel, touch tests that solve Dot Connect, Number
+   Trail, N-Queens and Mini Sudoku with real drags and taps, and screenshot renders of every screen and
+   board;
+4. builds the release APK, runs lint, and publishes the APK and screenshots as the `latest` release.
+
+For a longer soak test of the generators: `./gradlew :engine:catalog:test -Dmindgrid.scale=50`.
+
+## Project structure
+
+```
+app/                     Android app (Compose UI, ViewModels, Room, DataStore, sound, haptics)
+engine/core/             Seeded RNG, grids, paths, fingerprints, progression, interfaces
+engine/catalog/          The 16 game modes, categories, tutorials, daily/weekly/career specs
+engine/<game>/           One pure-Kotlin module per game: generator, solver, rules, hints
+docs/DESIGN.md           Architecture, data models, generation algorithms, navigation, roadmap
+```
+
+See **[docs/DESIGN.md](docs/DESIGN.md)** for the architecture, data models, generation algorithms,
+navigation flow and roadmap.
+
+## Not included (by design or for later)
+
+* **Global leaderboard**: needs a backend, so it isn't built. Share codes let friends play the exact same
+  puzzle and compare times.
+* **Cloud sync**: progress is included in Android Auto Backup (restored on a new phone signed in to the
+  same Google account). A dedicated sync service is on the roadmap.
+* **Monetisation**: none. Colour themes unlock through play. Ideas that don't affect gameplay are listed
+  in the roadmap.
+
+## Licences
+
+Code: all rights reserved by the repository owner unless a licence file is added. Font: Poppins, SIL
+Open Font License 1.1 (`licenses/Poppins-OFL.txt`).

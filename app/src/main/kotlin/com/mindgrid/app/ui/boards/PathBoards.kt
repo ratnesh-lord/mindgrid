@@ -457,7 +457,7 @@ fun OneLineBoard(p: OneLinePuzzle, s: OneLineState, ctx: BoardContext, modifier:
                 for ((k, o) in offsets.withIndex()) {
                     val shift = Offset(nx * o * lineW * 1.1f, ny * o * lineW * 1.1f)
                     val done = used[i] > k
-                    drawLine(if (done) accent else palette.line, a + shift, b + shift, if (done) lineW * 1.25f else lineW, StrokeCap.Round)
+                    drawLine(if (done) accent else palette.ink.copy(alpha = 0.3f), a + shift, b + shift, if (done) lineW * 1.25f else lineW, StrokeCap.Round)
                 }
                 if (e.directed) {
                     val mid = Offset((a.x + b.x) / 2, (a.y + b.y) / 2)

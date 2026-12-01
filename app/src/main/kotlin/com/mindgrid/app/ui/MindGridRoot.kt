@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -50,7 +51,8 @@ fun MindGridRoot(container: AppContainer) {
             LocalNavigator provides navigator,
             LocalSettings provides settings,
         ) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // Surface sets the default content colour (onBackground), so plain Text is readable in dark mode.
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 AnimatedContent(
                     targetState = navigator.current,
                     contentKey = { it.id },
