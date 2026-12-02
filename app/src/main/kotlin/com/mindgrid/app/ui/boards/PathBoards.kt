@@ -302,7 +302,7 @@ fun NumberTrailBoard(p: TrailPuzzle, s: TrailState, ctx: BoardContext, modifier:
     var memorizeLeft by remember(p) { mutableIntStateOf(if (p.memorizeSeconds != null && s.trail.isEmpty()) p.memorizeSeconds!! else 0) }
     LaunchedEffect(p) {
         while (memorizeLeft > 0) {
-            delay(1000)
+            pausableDelay(1000) { c.enabled } // the countdown waits for the tutorial and pauses
             memorizeLeft--
         }
     }

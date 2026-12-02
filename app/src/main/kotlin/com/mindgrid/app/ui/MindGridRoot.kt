@@ -11,6 +11,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -56,38 +64,52 @@ fun MindGridRoot(container: AppContainer) {
             // Surface sets the default content colour (onBackground), so plain Text is readable in dark mode.
             // testTagsAsResourceId exposes test tags to UI Automator, which the emulator smoke test uses.
             Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
-                AnimatedContent(
-                    targetState = navigator.current,
-                    contentKey = { it.id },
-                    transitionSpec = {
-                        val forward = targetState.id > initialState.id
-                        val duration = 320
-                        if (initialState.screen == Screen.Splash) {
-                            fadeIn(tween(450)) togetherWith fadeOut(tween(300))
-                        } else if (forward) {
-                            (slideInHorizontally(tween(duration)) { it / 4 } + fadeIn(tween(duration))) togetherWith
-                                (slideOutHorizontally(tween(duration)) { -it / 8 } + fadeOut(tween(duration / 2)))
-                        } else {
-                            (slideInHorizontally(tween(duration)) { -it / 8 } + fadeIn(tween(duration))) togetherWith
-                                (slideOutHorizontally(tween(duration)) { it / 4 } + fadeOut(tween(duration / 2)))
-                        }
-                    },
-                    label = "screens",
-                ) { entry ->
-                    CompositionLocalProvider(LocalViewModelStoreOwner provides entry) {
-                        when (val screen = entry.screen) {
-                            Screen.Splash -> SplashScreen()
-                            Screen.Home -> HomeScreen()
-                            Screen.Library -> LibraryScreen()
-                            is Screen.Mode -> ModeScreen(screen.modeId)
-                            is Screen.Game -> GameScreen(screen.request)
-                            Screen.Stats -> StatsScreen()
-                            Screen.Achievements -> AchievementsScreen()
-                            Screen.Daily -> DailyScreen()
-                            Screen.Settings -> SettingsScreen()
+                // Side insets (the navigation bar in landscape, display cutouts) apply to every screen. Each
+                // screen handles the top and bottom insets itself so its content can scroll under the bars.
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                    AnimatedContent(
+                        targetState = navigator.current,
+                        contentKey = { it.id },
+                        transitionSpec = {
+                            val forward = targetState.id > initialState.id
+                            val duration = 320
+                            if (initialState.screen == Screen.Splash) {
+                                fadeIn(tween(450)) togetherWith fadeOut(tween(300))
+                            } else if (forward) {
+                                (slideInHorizontally(tween(duration)) { it / 4 } + fadeIn(tween(duration))) togetherWith
+                                    (slideOutHorizontally(tween(duration)) { -it / 8 } + fadeOut(tween(duration / 2)))
+                            } else {
+                                (slideInHorizontally(tween(duration)) { -it / 8 } + fadeIn(tween(duration))) togetherWith
+                                    (slideOutHorizontally(tween(duration)) { it / 4 } + fadeOut(tween(duration / 2)))
+                            }
+                        },
+                        label = "screens",
+                    ) { entry ->
+                        CompositionLocalProvider(LocalViewModelStoreOwner provides entry) {
+                            ScreenContent(entry.screen)
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** One screen. Menus and lists keep a readable width on tablets and in landscape; games use the full width. */
+@Composable
+private fun ScreenContent(screen: Screen) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(if (screen is Screen.Game) Modifier.fillMaxSize() else Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+            when (screen) {
+                Screen.Splash -> SplashScreen()
+                Screen.Home -> HomeScreen()
+                Screen.Library -> LibraryScreen()
+                is Screen.Mode -> ModeScreen(screen.modeId)
+                is Screen.Game -> GameScreen(screen.request)
+                Screen.Stats -> StatsScreen()
+                Screen.Achievements -> AchievementsScreen()
+                Screen.Daily -> DailyScreen()
+                Screen.Settings -> SettingsScreen()
             }
         }
     }

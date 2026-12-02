@@ -423,7 +423,9 @@ class ZipEngine : PuzzleEngine<ZipPuzzle, ZipState> {
             rating = puzzle.rating,
             sizeLabel = "${puzzle.w}×${puzzle.h}",
             variantId = variantId,
-            variantLabel = variants.first { it.id == variantId }.label,
+            // Beginner boards only ask for the numbers in order; don't call them "Fill the grid".
+            variantLabel = if (puzzle.coverage == ZipCoverage.CHECKPOINTS && puzzle.timeLimitSeconds == null) "Connect in order"
+            else variants.first { it.id == variantId }.label,
             mechanics = buildList {
                 when (puzzle.coverage) {
                     ZipCoverage.ALL_CELLS -> add("fill")

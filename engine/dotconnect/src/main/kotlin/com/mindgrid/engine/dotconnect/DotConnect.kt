@@ -208,8 +208,13 @@ object DotRules : GameRules<DotPuzzle, DotState> {
     }
 
     override fun progress(puzzle: DotPuzzle, state: DotState): Float =
-        if (puzzle.fillRequired) coverage(puzzle, state).toFloat() / puzzle.openCells
-        else completedFlows(puzzle, state).toFloat() / puzzle.colors
+        if (puzzle.fillRequired) {
+            // The dots are covered from the start, so count only the cells the player has filled.
+            val dots = puzzle.endpoints.size * 2
+            ((coverage(puzzle, state) - dots).toFloat() / (puzzle.openCells - dots).coerceAtLeast(1)).coerceIn(0f, 1f)
+        } else {
+            completedFlows(puzzle, state).toFloat() / puzzle.colors
+        }
 
     override fun moves(state: DotState) = state.moves
     override fun mistakes(state: DotState) = 0

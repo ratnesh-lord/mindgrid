@@ -28,7 +28,11 @@ def adb(*args, check=False):
     return subprocess.run(["adb", *args], capture_output=True, text=True, check=check)
 
 
-def screen_size():
+def screen_size(nodes=None):
+    """Current screen size, rotation included: taken from the hierarchy's bounds when available."""
+    boxes = [b for b in (bounds(n) for n in (nodes or [])) if b]
+    if boxes:
+        return max(b[2] for b in boxes), max(b[3] for b in boxes)
     out = adb("shell", "wm", "size").stdout
     sizes = re.findall(r"(\d+)x(\d+)", out)
     w, h = sizes[-1] if sizes else ("1080", "2400")  # the last line is the override size, if any
@@ -83,8 +87,8 @@ def find(selector, nodes):
     return None
 
 
-def swipe_screen(direction):
-    w, h = screen_size()
+def swipe_screen(direction, nodes=None):
+    w, h = screen_size(nodes)
     x = w // 2
     if direction == "down":  # reveal content further down the page
         adb("shell", "input", "swipe", str(x), str(int(h * 0.72)), str(x), str(int(h * 0.38)), "350")
@@ -100,18 +104,20 @@ def tap_node(node):
 
 def cmd_tap(selector, timeout, scroll):
     deadline = time.time() + timeout
-    w, h = screen_size()
+    nodes = []
     # Look twice without scrolling (the screen may still be sliding in), then page down up to
     # `scroll` times, then back up; repeat until the deadline.
     plan = [None, None] + ["down"] * scroll + ["up"] * (2 * scroll)
     while True:
         for step, move in enumerate(plan):
             if move:
-                swipe_screen(move)
+                swipe_screen(move, nodes)
             elif step == 1:
                 time.sleep(0.8)
-            node = find(selector, dump())
+            nodes = dump()
+            node = find(selector, nodes)
             if node:
+                w, h = screen_size(nodes)
                 _, y1, _, y2 = bounds(node)
                 if scroll and (y1 + y2) // 2 > h * 0.86:
                     # Too close to the gesture area at the bottom edge: scroll a little first.

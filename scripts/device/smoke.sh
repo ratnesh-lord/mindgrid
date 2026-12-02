@@ -7,7 +7,7 @@
 #   - swipes on a 2048 board,
 #   - plays a shared-puzzle code,
 #   - checks that an unfinished game survives a process kill,
-#   - switches to dark mode and to landscape in the middle of a game,
+#   - switches to the dark theme, rotates in the middle of a game, and checks landscape layouts,
 # then records start-up time, generation timings, memory and frame statistics, and fails on any
 # crash, ANR or missing screen.
 #
@@ -29,6 +29,7 @@ fail() { FAILS=$((FAILS + 1)); log "FAIL: $*"; shot "fail-$FAILS"; }
 alive() { [ -n "$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ]; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 1.2; }
 launch() { adb shell am start -W -n "$PKG/.MainActivity" | tr -d '\r'; }
+rotate() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1"; sleep 3; }
 to_library() { ui tap "text:See all" --scroll 4 --timeout 40; }
 recover() {
   log "  recovering: restarting the app"
@@ -126,29 +127,48 @@ else
   fail "home: no resume card although games were left unfinished"
 fi
 
-# ---- Dark mode, configuration changes and landscape in the middle of a game ----
-log "== dark mode, configuration change, landscape"
-adb shell cmd uimode night yes
-sleep 3
+# ---- Dark theme, rotation and landscape layouts ----
+log "== dark theme, rotation, landscape"
+if ui tap "text:Settings" --timeout 15 && ui tap "text:Dark" --scroll 2 --timeout 15; then
+  sleep 1
+  shot settings-dark
+  back
+else
+  fail "settings: could not choose the dark theme"
+fi
+sleep 1
 shot 03-home-dark
 if to_library && ui tap id:mode-n_queens --scroll 10 --timeout 60 && ui tap id:play-career --scroll 2 --timeout 20 && open_board n_queens-dark; then
-  adb shell cmd uimode night no
-  sleep 3
-  if ui wait id:board --timeout 20; then shot n_queens-after-config-change; else fail "the game was lost after a configuration change"; fi
-  adb shell settings put system accelerometer_rotation 0
-  adb shell settings put system user_rotation 1
-  sleep 4
-  if ui wait id:board --timeout 20; then shot n_queens-landscape; else fail "the board is missing in landscape"; fi
-  adb shell settings put system user_rotation 0
-  sleep 3
-  shot n_queens-portrait-again
+  # Rotating recreates the activity; the game in progress has to survive it.
+  rotate 1
+  if ui wait id:board --timeout 20; then shot n_queens-landscape; else fail "the board is missing after rotating to landscape"; fi
   back
+  sleep 1
+  shot mode-landscape
   back
+  if ui tap id:mode-classic_sudoku --scroll 10 --timeout 60 && ui tap id:play-career --scroll 3 --timeout 20 && open_board classic_sudoku-landscape; then
+    back
+    back
+  else
+    fail "could not open Classic Sudoku in landscape"
+  fi
+  shot library-landscape
+  rotate 0
+  if ui wait "text:Game library" --timeout 15; then shot library-portrait-again; else fail "the library is gone after rotating back"; fi
   back
 else
   fail "could not open N-Queens in dark mode"
-  adb shell cmd uimode night no
+  rotate 0
 fi
+if ui tap "text:Settings" --timeout 15 && ui tap "text:System" --scroll 2 --timeout 15; then back; else fail "settings: could not switch back to the system theme"; fi
+
+# System-wide dark mode: with the theme on "System" the app follows it (this shell command has no
+# effect on some Android 10 emulator images, so this is a screenshot only).
+adb shell cmd uimode night yes
+sleep 3
+shot 04-home-system-dark
+adb shell cmd uimode night no
+sleep 2
 if ! alive; then fail "the app is not running at the end"; fi
 
 # ---- Resources ----

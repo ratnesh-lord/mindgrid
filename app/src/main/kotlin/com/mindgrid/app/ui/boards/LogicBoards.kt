@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -39,6 +40,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -400,15 +402,16 @@ fun MemoryBoard(p: MemoryPuzzle, s: MemoryState, ctx: BoardContext, modifier: Mo
     var showing by remember(p) { mutableIntStateOf(if (s.recalling) -2 else -1) } // -1 all, k = k-th of a sequence, -2 hidden
     LaunchedEffect(p, s.recalling) {
         if (s.recalling) return@LaunchedEffect
-        delay(500)
+        // Waits while the tutorial is open or the game is paused, so the pattern is never missed.
+        pausableDelay(500) { c.enabled }
         if (p.ordered) {
             for (k in p.pattern.indices) {
                 showing = k
-                delay(p.showMillis.toLong())
+                pausableDelay(p.showMillis.toLong()) { c.enabled }
             }
         } else {
             showing = -1
-            delay(p.showMillis.toLong())
+            pausableDelay(p.showMillis.toLong()) { c.enabled }
         }
         showing = -2
         c.vm.commit(MemoryRules.startRecall(latest))
@@ -562,7 +565,12 @@ fun PatternBoard(p: PatternPuzzle, s: PatternState, ctx: BoardContext, modifier:
             }
         } else {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Wraps onto a second line when long terms don't fit the width.
+                FlowRow(
+                    Modifier.testTag("board"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     (p.terms.map { it.toString() } + if (solved) p.numberOptions[p.answer].toString() else "?").forEach { t ->
                         Box(
                             Modifier.clip(RoundedCornerShape(14.dp)).background(if (t == "?") MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)

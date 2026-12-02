@@ -38,8 +38,22 @@ import com.mindgrid.app.ui.theme.Poppins
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.sign
+import kotlinx.coroutines.delay
 
 /** Everything a board needs to report moves and give feedback. */
+/**
+ * Like [delay], but the clock only runs while [running] returns true, so a memorise phase doesn't
+ * run out behind the tutorial sheet or the pause screen.
+ */
+suspend fun pausableDelay(millis: Long, running: () -> Boolean) {
+    var left = millis
+    while (left > 0) {
+        val step = minOf(100L, left)
+        delay(step)
+        if (running()) left -= step
+    }
+}
+
 class BoardContext(
     val vm: GameViewModel,
     val settings: Settings,

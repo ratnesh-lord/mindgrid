@@ -17,6 +17,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -150,14 +152,31 @@ fun GameScreen(request: PlayRequest) {
             when {
                 ui.error != null -> ErrorState(ui.error!!, onBack = { nav.pop() })
                 ui.loading -> LoadingState(vm.mode)
-                else -> {
-                    StatusArea(vm, ui)
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        val ctx = BoardContext(vm, settings, ui.toast, enabled = finish == null && !ui.paused, play = play)
-                        PuzzleBoard(ui, ctx, Modifier.fillMaxSize())
-                        if (ui.paused) PausedOverlay(onResume = { vm.setPaused(false) })
+                else -> BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val boardPane: @Composable (Modifier) -> Unit = { m ->
+                        Box(m) {
+                            val ctx = BoardContext(vm, settings, ui.toast, enabled = finish == null && !ui.paused && !ui.showTutorial, play = play)
+                            PuzzleBoard(ui, ctx, Modifier.fillMaxSize())
+                            if (ui.paused) PausedOverlay(onResume = { vm.setPaused(false) })
+                        }
                     }
-                    Toolbar(vm, ui)
+                    if (maxWidth >= 560.dp && maxWidth > maxHeight * 1.2f) {
+                        // Landscape and wide screens: board on the left, status and controls on the right.
+                        Row(Modifier.fillMaxSize()) {
+                            boardPane(Modifier.weight(1f).fillMaxHeight())
+                            Column(Modifier.width(320.dp).fillMaxHeight()) {
+                                StatusArea(vm, ui)
+                                Spacer(Modifier.weight(1f))
+                                Toolbar(vm, ui)
+                            }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            StatusArea(vm, ui)
+                            boardPane(Modifier.weight(1f).fillMaxWidth())
+                            Toolbar(vm, ui)
+                        }
+                    }
                 }
             }
         }
