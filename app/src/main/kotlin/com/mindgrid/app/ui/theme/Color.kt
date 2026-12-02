@@ -20,13 +20,29 @@ object Neutrals {
 }
 
 /** Cosmetic colour themes. Unlocked by player level; never paid. */
-enum class AccentTheme(val label: String, val unlockLevel: Int, val primary: Color, val secondary: Color, val tertiary: Color) {
+/**
+ * Colour themes. Most unlock with player level; [plusOnly] themes come with Grid Gym Plus, which also
+ * unlocks every other theme straight away. Cosmetic only.
+ */
+enum class AccentTheme(
+    val label: String,
+    val unlockLevel: Int,
+    val primary: Color,
+    val secondary: Color,
+    val tertiary: Color,
+    val plusOnly: Boolean = false,
+) {
     AURORA("Aurora", 1, Color(0xFF7C6CF2), Color(0xFF13B8A6), Color(0xFFF5A524)),
     OCEAN("Ocean", 3, Color(0xFF2F80ED), Color(0xFF00B4D8), Color(0xFF5DD39E)),
     FOREST("Forest", 5, Color(0xFF2E9E6B), Color(0xFF8CC152), Color(0xFFE9B949)),
     SUNSET("Sunset", 8, Color(0xFFF2545B), Color(0xFFF7A072), Color(0xFFFFC857)),
     NEON("Neon", 12, Color(0xFFFF2E88), Color(0xFF00D5FF), Color(0xFFB6FF3B)),
-    MONO("Monochrome", 16, Color(0xFF5A5A66), Color(0xFF8C8C98), Color(0xFFB5B5C0));
+    MONO("Monochrome", 16, Color(0xFF5A5A66), Color(0xFF8C8C98), Color(0xFFB5B5C0)),
+    ROYAL("Royal", 0, Color(0xFF5B4BDB), Color(0xFFE0A526), Color(0xFFE5677F), plusOnly = true),
+    SAKURA("Sakura", 0, Color(0xFFE0648F), Color(0xFF5DBB8A), Color(0xFF9C6ADE), plusOnly = true);
+
+    /** Whether this theme can be chosen at [level], with or without Plus. */
+    fun available(level: Int, plus: Boolean): Boolean = plus || (!plusOnly && level >= unlockLevel)
 
     companion object {
         fun fromName(name: String?): AccentTheme = entries.firstOrNull { it.name == name } ?: AURORA

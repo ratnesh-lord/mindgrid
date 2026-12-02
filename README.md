@@ -150,8 +150,10 @@ navigation flow and roadmap.
   puzzle and compare times.
 * **Cloud sync**: progress is included in Android Auto Backup (restored on a new phone signed in to the
   same Google account). A dedicated sync service is on the roadmap.
-* **Monetisation**: none. Colour themes unlock through play. Ideas that don't affect gameplay are listed
-  in the roadmap.
+* **Monetisation**: one optional, one-time purchase, **Grid Gym Plus** (Google Play product ID
+  `grid_gym_plus`). It's cosmetic only: every colour theme straight away plus two exclusive themes
+  (Royal, Sakura). No ads, no pay-to-win; puzzles, hints and levels are the same for everyone. The
+  upgrade card only appears when Google Play offers the product, so sideloaded builds never show it.
 
 ## Licences
 

@@ -1,5 +1,6 @@
 package com.mindgrid.app.ui.screens
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -67,6 +70,9 @@ fun SettingsScreen() {
     val vm: SettingsViewModel = viewModel { SettingsViewModel(container) }
     val s by vm.settings.collectAsStateWithLifecycle()
     val level by vm.level.collectAsStateWithLifecycle()
+    val price by container.store.price.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    LaunchedEffect(Unit) { container.store.refresh() }
     var confirmReset by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     LaunchedEffect(s.playerName) { if (name.isEmpty()) name = s.playerName }
@@ -85,6 +91,13 @@ fun SettingsScreen() {
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            // Shown only when Google Play offers the upgrade (or it's already owned), so sideloaded builds and
+            // phones without Play never see a buy button that can't work.
+            if (s.plusOwned || price != null) {
+                SectionTitle("Grid Gym Plus")
+                PlusCard(owned = s.plusOwned, price = price, onBuy = { activity?.let { container.store.buy(it) } })
+            }
+
             SectionTitle("Appearance")
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ThemeMode.entries.forEachIndexed { i, mode ->
@@ -97,11 +110,15 @@ fun SettingsScreen() {
             }
             Spacer(Modifier.height(14.dp))
             Text("Colour theme", style = MaterialTheme.typography.labelLarge)
-            Text("New themes unlock as your player level rises. No purchases, ever.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (s.plusOwned) "Every theme is yours with Plus." else "New themes unlock as your player level rises. Plus unlocks them all now, with two exclusive ones.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AccentTheme.entries.forEach { theme ->
-                    val locked = level < theme.unlockLevel
+                    val locked = !theme.available(level, s.plusOwned)
                     val selected = s.accent == theme
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp)) {
                         Box(
@@ -118,7 +135,7 @@ fun SettingsScreen() {
                             if (locked) Icon(Icons.Rounded.Lock, contentDescription = "Locked", tint = Color.White)
                         }
                         Text(theme.label, style = MaterialTheme.typography.labelSmall)
-                        if (locked) Text("Level ${theme.unlockLevel}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (locked) Text(if (theme.plusOnly) "Plus" else "Level ${theme.unlockLevel}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -181,3 +198,28 @@ private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onC
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
+
+/** The one-time upgrade: what it includes, and its price from Google Play. Cosmetic only. */
+@Composable
+private fun PlusCard(owned: Boolean, price: String?, onBuy: () -> Unit) {
+    SoftCard(Modifier.fillMaxWidth()) { Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (owned) "Plus is active" else "Support Grid Gym", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (owned) "Thank you! Every colour theme is unlocked, including Royal and Sakura."
+                    else "A one-time purchase: every colour theme now, plus two exclusive themes. Puzzles, hints and levels stay the same for everyone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (!owned && price != null) {
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = onBuy, modifier = Modifier.fillMaxWidth().testTag("buy-plus")) { Text("Get Plus · $price") }
+        }
+    } }
+}
+

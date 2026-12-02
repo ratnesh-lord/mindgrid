@@ -1,6 +1,8 @@
 package com.mindgrid.app
 
 import android.content.Context
+import com.mindgrid.app.billing.NoStore
+import com.mindgrid.app.billing.Store
 import android.os.Looper
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -24,9 +26,9 @@ object TestEnv {
     fun context(): Context = ApplicationProvider.getApplicationContext()
 
     /** A fresh container backed by an in-memory database; tutorials are marked as seen. */
-    fun container(): AppContainer {
+    fun container(store: Store = NoStore): AppContainer {
         val ctx = context()
-        val c = AppContainer(ctx, MindGridDatabase.inMemory(ctx))
+        val c = AppContainer(ctx, MindGridDatabase.inMemory(ctx), storeFactory = { store })
         runBlocking {
             c.settings.resetAll()
             GameCatalog.modes.forEach { c.settings.markTutorialSeen(it.id) }

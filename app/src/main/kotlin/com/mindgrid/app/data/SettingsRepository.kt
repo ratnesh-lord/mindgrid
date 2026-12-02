@@ -28,6 +28,8 @@ data class Settings(
     val announcedMechanics: Set<String> = emptySet(),
     val playerName: String = "",
     val freePlayCounter: Long = 0,
+    /** Grid Gym Plus (one-time, cosmetic) as last confirmed by Google Play; cached for offline use. */
+    val plusOwned: Boolean = false,
 )
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -49,6 +51,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val name = stringPreferencesKey("player_name")
         val freePlay = longPreferencesKey("free_play_counter")
         val salt = longPreferencesKey("install_salt")
+        val plus = booleanPreferencesKey("plus_owned")
     }
 
     val settings: Flow<Settings> = store.data.map { p ->
@@ -65,6 +68,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             announcedMechanics = p[Keys.mechanics] ?: emptySet(),
             playerName = p[Keys.name] ?: "",
             freePlayCounter = p[Keys.freePlay] ?: 0L,
+            plusOwned = p[Keys.plus] ?: false,
         )
     }
 
@@ -78,6 +82,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setHighlightAttacks(on: Boolean) = store.edit { it[Keys.attacks] = on }
     suspend fun setColorBlind(on: Boolean) = store.edit { it[Keys.colorBlind] = on }
     suspend fun setPlayerName(name: String) = store.edit { it[Keys.name] = name.take(24) }
+    suspend fun setPlusOwned(owned: Boolean) = store.edit { it[Keys.plus] = owned }
 
     suspend fun markTutorialSeen(modeId: String) = store.edit { it[Keys.tutorials] = (it[Keys.tutorials] ?: emptySet()) + modeId }
 

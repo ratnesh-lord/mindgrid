@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mindgrid.app.AppContainer
 import com.mindgrid.app.data.Settings
+import com.mindgrid.app.ui.theme.AccentTheme
 import com.mindgrid.app.ui.nav.Navigator
 import com.mindgrid.app.ui.nav.Screen
 import com.mindgrid.app.ui.screens.AchievementsScreen
@@ -53,7 +54,9 @@ val LocalSettings = staticCompositionLocalOf { Settings() }
 @Composable
 fun MindGridRoot(container: AppContainer) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = Settings())
-    MindGridTheme(settings.themeMode, settings.accent) {
+    // A Plus-only theme falls back to the default if Plus is no longer owned (for example after a refund).
+    val accent = if (settings.accent.plusOnly && !settings.plusOwned) AccentTheme.AURORA else settings.accent
+    MindGridTheme(settings.themeMode, accent) {
         val navigator: Navigator = viewModel()
         BackHandler(enabled = navigator.stack.size > 1) { navigator.pop() }
         CompositionLocalProvider(
