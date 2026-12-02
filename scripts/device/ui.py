@@ -39,8 +39,10 @@ def screen_size(nodes=None):
     return int(w), int(h)
 
 
-def dump():
-    """Returns the visible nodes in document order, or [] when the hierarchy could not be read."""
+APP_NAME = "Grid Gym"
+
+
+def raw_dump():
     for _ in range(3):
         r = adb("shell", "uiautomator", "dump", DUMP_PATH)
         if r.returncode == 0 and "ERROR" not in (r.stdout + r.stderr):
@@ -53,6 +55,28 @@ def dump():
             return [n.attrib for n in root.iter("node")]
         time.sleep(0.7)
     return []
+
+
+def dump():
+    """Returns the visible nodes in document order, or [] when the hierarchy could not be read.
+
+    An "isn't responding" dialog from another app (CI emulators sometimes hang their launcher just
+    after boot) is closed first, because it covers the screen. One for this app is left alone so the
+    smoke test's ANR check reports it.
+    """
+    for _ in range(4):
+        nodes = raw_dump()
+        anr = next((n for n in nodes if "responding" in n.get("text", "") and ("isn't" in n["text"] or "isn\u2019t" in n["text"])), None)
+        if anr is None or APP_NAME in anr.get("text", ""):
+            return nodes
+        close = next((n for n in nodes if n.get("text", "") in ("Close app", "Wait") and bounds(n)), None)
+        print(f"[ui] dismissing system dialog: {anr.get('text')}", file=sys.stderr)
+        if close is None:
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        else:
+            tap_node(close)
+        time.sleep(1.5)
+    return raw_dump()
 
 
 def bounds(node):

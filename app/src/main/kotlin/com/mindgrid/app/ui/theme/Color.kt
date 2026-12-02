@@ -37,7 +37,7 @@ enum class AccentTheme(
     FOREST("Forest", 5, Color(0xFF2E9E6B), Color(0xFF8CC152), Color(0xFFE9B949)),
     SUNSET("Sunset", 8, Color(0xFFF2545B), Color(0xFFF7A072), Color(0xFFFFC857)),
     NEON("Neon", 12, Color(0xFFFF2E88), Color(0xFF00D5FF), Color(0xFFB6FF3B)),
-    MONO("Monochrome", 16, Color(0xFF5A5A66), Color(0xFF8C8C98), Color(0xFFB5B5C0)),
+    MONO("Mono", 16, Color(0xFF5A5A66), Color(0xFF8C8C98), Color(0xFFB5B5C0)),
     ROYAL("Royal", 0, Color(0xFF5B4BDB), Color(0xFFE0A526), Color(0xFFE5677F), plusOnly = true),
     SAKURA("Sakura", 0, Color(0xFFE0648F), Color(0xFF5DBB8A), Color(0xFF9C6ADE), plusOnly = true);
 

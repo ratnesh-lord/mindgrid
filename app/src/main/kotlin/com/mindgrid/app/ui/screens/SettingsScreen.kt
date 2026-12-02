@@ -110,14 +110,20 @@ fun SettingsScreen() {
             }
             Spacer(Modifier.height(14.dp))
             Text("Colour theme", style = MaterialTheme.typography.labelLarge)
+            // Plus is only mentioned (and its themes only shown) where it can actually be bought or is owned.
+            val plusOnSale = s.plusOwned || price != null
             Text(
-                if (s.plusOwned) "Every theme is yours with Plus." else "New themes unlock as your player level rises. Plus unlocks them all now, with two exclusive ones.",
+                when {
+                    s.plusOwned -> "Every theme is yours with Plus."
+                    plusOnSale -> "New themes unlock as your player level rises. Plus unlocks them all now, with two exclusive ones."
+                    else -> "New themes unlock as your player level rises."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AccentTheme.entries.forEach { theme ->
+                AccentTheme.entries.filter { !it.plusOnly || plusOnSale }.forEach { theme ->
                     val locked = !theme.available(level, s.plusOwned)
                     val selected = s.accent == theme
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp)) {

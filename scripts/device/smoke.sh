@@ -55,6 +55,9 @@ adb shell settings put system screen_off_timeout 1800000
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
 adb shell input keyevent 82
+# Give the freshly booted system a moment, and close any system dialog left over from boot.
+sleep 15
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
 sleep 2
 adb logcat -G 16M > /dev/null 2>&1 || true
 adb logcat -c

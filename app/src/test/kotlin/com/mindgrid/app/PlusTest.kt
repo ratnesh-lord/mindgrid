@@ -64,5 +64,8 @@ class PlusTest {
         rule.waitForIdle()
         assertTrue(rule.onAllNodes(hasTestTag("buy-plus")).fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodes(hasText("Grid Gym Plus")).fetchSemanticsNodes().isEmpty())
+        // Themes that can't be bought here aren't shown at all.
+        assertTrue(rule.onAllNodes(hasText("Royal")).fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodes(hasText("Ocean")).fetchSemanticsNodes().isNotEmpty())
     }
 }
