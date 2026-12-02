@@ -14,6 +14,8 @@ plugins {
 // - Every other build, including the release APK for sideloading, is signed with the debug key, so a
 //   sideloaded install keeps updating in place.
 val uploadKeystore: String? = System.getenv("UPLOAD_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
+// Trimmed because a secret pasted from a phone can pick up a stray space or line break.
+val uploadPassword: String? = System.getenv("UPLOAD_KEYSTORE_PASSWORD")?.trim()
 val playBuild: Boolean = providers.gradleProperty("playUpload").isPresent
 if (playBuild && uploadKeystore == null) {
     error("-PplayUpload needs the upload key: set UPLOAD_KEYSTORE_PATH and UPLOAD_KEYSTORE_PASSWORD.")
@@ -47,9 +49,9 @@ android {
         if (uploadKeystore != null) {
             create("upload") {
                 storeFile = file(uploadKeystore)
-                storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                storePassword = uploadPassword
                 keyAlias = "upload"
-                keyPassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                keyPassword = uploadPassword
             }
         }
     }

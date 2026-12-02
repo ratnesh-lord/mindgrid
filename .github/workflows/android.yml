@@ -44,9 +44,28 @@ jobs:
 
       - name: Restore the Play upload key (only if the secrets are set)
         if: env.UPLOAD_KEYSTORE_B64 != ''
+        env:
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
         run: |
-          echo "$UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          # Secrets pasted from a phone can pick up spaces or line breaks, so ignore those. If the key
+          # still doesn't open, say which secret to paste again instead of failing later in Gradle.
+          if ! printf '%s' "$UPLOAD_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/upload.p12" 2>/dev/null; then
+            echo "::error::The UPLOAD_KEYSTORE_BASE64 secret isn't the key file. Paste the whole content of UPLOAD_KEYSTORE_BASE64.txt into it again."
+            exit 1
+          fi
+          pw="$UPLOAD_KEYSTORE_PASSWORD"
+          pw="${pw#"${pw%%[![:space:]]*}"}"
+          pw="${pw%"${pw##*[![:space:]]}"}"
+          if [ -z "$pw" ]; then
+            echo "::error::The UPLOAD_KEYSTORE_PASSWORD secret is missing. Add it, using the password in grid-gym-upload-key-SECRETS.txt."
+            exit 1
+          fi
+          if ! KEY_PW="$pw" keytool -list -keystore "$RUNNER_TEMP/upload.p12" -storetype PKCS12 -storepass:env KEY_PW -alias upload >/dev/null 2>&1; then
+            echo "::error::The upload key didn't open. Paste the password from grid-gym-upload-key-SECRETS.txt into the UPLOAD_KEYSTORE_PASSWORD secret again, making sure the whole password is selected. If that doesn't help, paste UPLOAD_KEYSTORE_BASE64.txt into UPLOAD_KEYSTORE_BASE64 again."
+            exit 1
+          fi
           echo "UPLOAD_KEYSTORE_PATH=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
+          echo "Upload key restored and opened."
 
       - name: Compile the app (debug APK)
         run: ./gradlew --stacktrace :app:assembleDebug

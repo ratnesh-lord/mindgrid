@@ -29,7 +29,9 @@ Add the two repository secrets from the key files you were sent
 * `UPLOAD_KEYSTORE_BASE64`
 
 The next push to `main` (or re-running the latest workflow) attaches `grid-gym-play.aab` to the latest
-release. Keep the key files private. If the upload key is ever lost, Play support can reset it.
+release. If that run fails at *Restore the Play upload key*, its error says which secret to paste again
+(on a phone, check that the selection covers the whole password). Stray spaces and line breaks are
+ignored. Keep the key files private. If the upload key is ever lost, Play support can reset it.
 
 ## 3. Create the app
 
