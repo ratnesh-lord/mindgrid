@@ -83,6 +83,9 @@ data class GameUi(
 
 const val GENERATOR_VERSION = 1
 
+/** Hints allowed per puzzle. Restarting mid-game doesn't refill them; a new attempt after the result does. */
+const val HINTS_PER_PUZZLE = 2
+
 /**
  * One game session: generates (or resumes) the puzzle, keeps the immutable game state with undo/redo,
  * runs the timer, gives hints, autosaves, and records the result with XP and achievements.
@@ -314,13 +317,18 @@ class GameViewModel(private val container: AppContainer, val request: PlayReques
         val g = ui.generated ?: return
         val state = ui.state ?: return
         if (finished) return
+        if (ui.hintsUsed >= HINTS_PER_PUZZLE) {
+            toast("No hints left for this puzzle.", ToastKind.INFO)
+            return
+        }
         viewModelScope.launch {
             val hint = withContext(Dispatchers.Default) { rules.hint(g.puzzle, state) }
             if (hint == null) {
                 toast("Nothing to hint here.", ToastKind.INFO)
                 return@launch
             }
-            if (_ui.value.state !== state) return@launch
+            // A second tap while the first hint was being worked out finds the state already changed.
+            if (_ui.value.state !== state || _ui.value.hintsUsed >= HINTS_PER_PUZZLE) return@launch
             history.push(state)
             _ui.update { it.copy(hintsUsed = it.hintsUsed + 1, toast = Toast(hint.message, hint.cells, ++toastToken, ToastKind.HINT)) }
             setState(hint.state)

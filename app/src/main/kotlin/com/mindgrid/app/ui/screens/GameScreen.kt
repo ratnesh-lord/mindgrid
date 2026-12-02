@@ -17,11 +17,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -56,12 +57,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,6 +88,7 @@ import com.mindgrid.app.data.Xp
 import com.mindgrid.app.game.FinishInfo
 import com.mindgrid.app.game.GameUi
 import com.mindgrid.app.game.GameViewModel
+import com.mindgrid.app.game.HINTS_PER_PUZZLE
 import com.mindgrid.app.game.PlayRequest
 import com.mindgrid.app.game.ToastKind
 import com.mindgrid.app.ui.LocalContainer
@@ -103,9 +108,9 @@ import com.mindgrid.app.ui.theme.pieceColor
 import com.mindgrid.engine.catalog.GameMode
 import com.mindgrid.engine.queens.QueensExplainer
 import com.mindgrid.engine.queens.QueensPuzzle
-import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 @Composable
 fun GameScreen(request: PlayRequest) {
@@ -122,6 +127,16 @@ fun GameScreen(request: PlayRequest) {
 
     val play: (Feedback, Float) -> Unit = { event, pitch -> container.feedback.play(view, event, settings.haptics, settings.sound, pitch) }
     val finish = ui.finish
+    // After a game ends the results card can be put aside to look over the finished board.
+    var reviewing by rememberSaveable(finish != null) { mutableStateOf(false) }
+    val onNext: (() -> Unit)? = vm.nextRequest()?.let { next -> { nav.replace(Screen.Game(next)) } }
+    val controls: @Composable () -> Unit = {
+        if (finish != null && reviewing) {
+            ReviewBar(vm, ui, finish, onNext = onNext, onRetry = { vm.retry() }, onExit = { nav.pop() }, onResults = { reviewing = false })
+        } else {
+            Toolbar(vm, ui)
+        }
+    }
     LaunchedEffect(finish?.solved, finish != null) {
         if (finish != null) play(if (finish.solved) Feedback.WIN else Feedback.ERROR, 1f)
     }
@@ -168,27 +183,28 @@ fun GameScreen(request: PlayRequest) {
                             Column(Modifier.width(320.dp).fillMaxHeight()) {
                                 StatusArea(vm, ui)
                                 Spacer(Modifier.weight(1f))
-                                Toolbar(vm, ui)
+                                controls()
                             }
                         }
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             StatusArea(vm, ui)
                             boardPane(Modifier.weight(1f).fillMaxWidth())
-                            Toolbar(vm, ui)
+                            controls()
                         }
                     }
                 }
             }
         }
-        if (finish != null) {
+        if (finish != null && !reviewing) {
             FinishOverlay(
                 vm = vm,
                 info = finish,
-                onNext = vm.nextRequest()?.let { next -> { nav.replace(Screen.Game(next)) } },
+                onNext = onNext,
                 onRetry = { vm.retry() },
                 onShare = share,
                 onExit = { nav.pop() },
+                onReview = { reviewing = true },
             )
         }
     }
@@ -259,7 +275,7 @@ private fun InfoStrip(vm: GameViewModel, ui: GameUi) {
             if (limit != null) Text("/ $limit", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val mistakes = rules.mistakes(state)
             if (mistakes > 0) Text("✕ $mistakes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
-            if (ui.hintsUsed > 0) Text("💡${ui.hintsUsed}", style = MaterialTheme.typography.labelMedium)
+            if (ui.hintsUsed > 0) Text("💡${ui.hintsUsed}/$HINTS_PER_PUZZLE", style = MaterialTheme.typography.labelMedium)
         }
         Spacer(Modifier.height(8.dp))
         LinearMeter(progress, color = MaterialTheme.colorScheme.primary, height = 5.dp)
@@ -292,7 +308,11 @@ private fun Toolbar(vm: GameViewModel, ui: GameUi) {
             com.mindgrid.app.ui.components.CircleIconButton(Icons.AutoMirrored.Rounded.Undo, label, vm::undo, enabled = ui.canUndo && ui.finish == null)
             com.mindgrid.app.ui.components.CircleIconButton(Icons.AutoMirrored.Rounded.Redo, "Redo", vm::redo, enabled = ui.canRedo && ui.finish == null)
         }
-        com.mindgrid.app.ui.components.CircleIconButton(Icons.Rounded.Lightbulb, "Hint", vm::hint, enabled = ui.finish == null, tint = MaterialTheme.colorScheme.tertiary)
+        val hintsLeft = (HINTS_PER_PUZZLE - ui.hintsUsed).coerceAtLeast(0)
+        com.mindgrid.app.ui.components.CircleIconButton(
+            Icons.Rounded.Lightbulb, "Hint $hintsLeft", vm::hint,
+            enabled = ui.finish == null && hintsLeft > 0, tint = MaterialTheme.colorScheme.tertiary,
+        )
         com.mindgrid.app.ui.components.CircleIconButton(Icons.Rounded.RestartAlt, "Restart", vm::restart, enabled = ui.finish == null && allowUndo)
         if (ui.generated?.puzzle is QueensPuzzle) {
             com.mindgrid.app.ui.components.CircleIconButton(Icons.Rounded.AutoAwesome, "Explain", { explain = true })
@@ -451,6 +471,7 @@ private fun FinishOverlay(
     onRetry: () -> Unit,
     onShare: () -> Unit,
     onExit: () -> Unit,
+    onReview: () -> Unit,
 ) {
     val palette = LocalBoardPalette.current
     Box(
@@ -461,7 +482,7 @@ private fun FinishOverlay(
         if (info.solved) Confetti()
         AnimatedVisibility(true, enter = fadeIn(tween(250)) + scaleIn(tween(350), initialScale = 0.9f)) {
             SoftCard(Modifier.padding(24.dp).fillMaxWidth(), corner = 28.dp) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                     val title = when {
                         !info.solved -> info.reason ?: "Not this time"
                         info.perfect -> "Perfect!"
@@ -528,12 +549,59 @@ private fun FinishOverlay(
                             Text("Share")
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(onClick = onReview, modifier = Modifier.testTag("view-board")) {
+                        Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("View board")
+                    }
                     Text("Code ${info.shareCode}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
     }
+}
+
+/** Replaces the toolbar while the player looks over a finished board. */
+@Composable
+private fun ReviewBar(
+    vm: GameViewModel,
+    ui: GameUi,
+    info: FinishInfo,
+    onNext: (() -> Unit)?,
+    onRetry: () -> Unit,
+    onExit: () -> Unit,
+    onResults: () -> Unit,
+) {
+    var explain by remember { mutableStateOf(false) }
+    val queens = ui.generated?.puzzle as? QueensPuzzle
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            TextButton(onClick = onResults, modifier = Modifier.testTag("review-results")) {
+                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Results")
+            }
+            if (queens != null) {
+                TextButton(onClick = { explain = true }) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Explain")
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onExit, modifier = Modifier.weight(1f).testTag("review-back")) { Text("Back") }
+            when {
+                info.solved && onNext != null -> Button(onClick = onNext, modifier = Modifier.weight(1f).testTag("review-next")) {
+                    Text(if (vm.request is com.mindgrid.app.game.CareerPlay) "Next level" else "New puzzle")
+                }
+                !info.solved -> Button(onClick = onRetry, modifier = Modifier.weight(1f).testTag("review-next")) { Text("Try again") }
+            }
+        }
+    }
+    if (explain && queens != null) QueensExplanationSheet(queens, onDismiss = { explain = false })
 }
 
 @Composable

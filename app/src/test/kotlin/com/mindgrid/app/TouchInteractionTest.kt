@@ -4,11 +4,17 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mindgrid.app.game.CareerPlay
@@ -40,6 +46,16 @@ class TouchInteractionTest {
         return GameCatalog.generate(GameCatalog.careerSpec(modeId, level)).puzzle
     }
 
+    @Test
+    fun hintsAreLimitedToTwoPerPuzzle() {
+        open("mini_sudoku", 1)
+        rule.onNodeWithContentDescription("Hint 2").performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Hint 1").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription("Hint 1").performClick()
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Hint 0").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription("Hint 0").assertIsNotEnabled()
+    }
+
     private fun awaitWin() {
         rule.waitUntil(15_000) {
             rule.onAllNodes(hasText("Next level")).fetchSemanticsNodes().isNotEmpty()
@@ -48,6 +64,26 @@ class TouchInteractionTest {
 
     @Test
     fun dotConnectIsSolvedByDragging() {
+        solveDotConnect()
+        awaitWin()
+    }
+
+    @Test
+    fun resultsCardCanBePutAsideToReviewTheBoard() {
+        solveDotConnect()
+        awaitWin()
+        // The card scrolls on small screens.
+        rule.onNodeWithTag("view-board").performScrollTo().performClick()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("review-next")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("board").assertIsDisplayed()
+        rule.onNodeWithTag("review-next").assertTextEquals("Next level")
+        rule.onNodeWithTag("review-back").assertIsDisplayed()
+        // The results come back on request.
+        rule.onNodeWithTag("review-results").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("view-board")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun solveDotConnect() {
         val p = open("dot_connect", 1) as DotPuzzle
         for (path in p.solution) {
             rule.onNodeWithTag("board").performTouchInput {
@@ -62,7 +98,6 @@ class TouchInteractionTest {
             }
             rule.waitForIdle()
         }
-        awaitWin()
     }
 
     @Test
