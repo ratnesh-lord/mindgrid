@@ -19,7 +19,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** [Store] backed by the Google Play Billing Library. */
+/**
+ * [Store] backed by the Google Play Billing Library. Nothing connects to Google Play until the first
+ * [refresh] (when Settings opens), so app start-up never waits on billing.
+ */
 class PlayStore(
     context: Context,
     private val scope: CoroutineScope,
@@ -30,28 +33,42 @@ class PlayStore(
 
     @Volatile private var details: ProductDetails? = null
 
-    private val client: BillingClient = BillingClient.newBuilder(context.applicationContext)
-        .setListener { result, purchases ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) handle(purchases.orEmpty(), complete = false)
-        }
-        .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
-        .enableAutoServiceReconnection()
-        .build()
+    private val appContext = context.applicationContext
 
-    init {
+    private val client: BillingClient by lazy {
+        BillingClient.newBuilder(appContext)
+            .setListener { result, purchases ->
+                if (result.responseCode == BillingClient.BillingResponseCode.OK) handle(purchases.orEmpty(), complete = false)
+            }
+            .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+            .enableAutoServiceReconnection()
+            .build()
+    }
+
+    @Volatile private var connecting = false
+
+    private fun connect() {
+        if (connecting) return
+        connecting = true
         client.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
+                connecting = false
                 if (result.responseCode == BillingClient.BillingResponseCode.OK) refresh()
                 else Log.i(TAG, "billing unavailable: ${result.responseCode}")
             }
 
-            // The client reconnects by itself on the next call (auto service reconnection).
-            override fun onBillingServiceDisconnected() = Unit
+            // Later calls reconnect by themselves (auto service reconnection).
+            override fun onBillingServiceDisconnected() {
+                connecting = false
+            }
         })
     }
 
     override fun refresh() {
-        if (!client.isReady) return
+        if (!client.isReady) {
+            connect()
+            return
+        }
         val product = QueryProductDetailsParams.Product.newBuilder()
             .setProductId(PLUS_PRODUCT_ID)
             .setProductType(BillingClient.ProductType.INAPP)
