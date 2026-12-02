@@ -8,7 +8,8 @@ before you see it, so levels never run out and are never impossible.
 
 * Kotlin · Jetpack Compose (Material 3) · MVVM · Room · DataStore · Coroutines/Flow
 * Android 10+ (minSdk 29), targets Android 16 (targetSdk 36)
-* No ads, no accounts, no internet permission. Everything works offline.
+* No ads, no accounts, no tracking. Everything works offline; the only network use is Google Play's
+  billing library for the optional upgrade.
 
 ## Download
 

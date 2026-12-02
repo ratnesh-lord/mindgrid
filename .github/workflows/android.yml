@@ -268,8 +268,18 @@ jobs:
             files+=("$RUNNER_TEMP/grid-gym-play.aab")
             bundle_note="grid-gym-play.aab is the App Bundle to upload to Google Play (package io.github.ratnesh_lord.gridgym, signed with the upload key)."
           fi
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest "${files[@]}" \
-            --target "$GITHUB_SHA" \
-            --title "Grid Gym — latest build (${GITHUB_SHA::7})" \
-            --notes "Built from ${GITHUB_SHA} by run #${GITHUB_RUN_NUMBER}. Passed the engine and app tests and an emulator smoke test on Android 10 and Android 15. To sideload on Android 10+: open this page on your phone, download grid-gym.apk, and allow 'Install unknown apps' for your browser when asked (it updates an earlier install in place). ${bundle_note} screenshots.zip has renders of every board; device-screenshots.zip has screenshots from the Android 15 emulator run."
+          title="Grid Gym — latest build (${GITHUB_SHA::7})"
+          notes="Built from ${GITHUB_SHA} by run #${GITHUB_RUN_NUMBER}. Passed the engine and app tests and an emulator smoke test on Android 10 and Android 15. To sideload on Android 10+: open this page on your phone, download grid-gym.apk, and allow 'Install unknown apps' for your browser when asked (it updates an earlier install in place). ${bundle_note} screenshots.zip has renders of every board; device-screenshots.zip has screenshots from the Android 15 emulator run."
+          if gh release view latest > /dev/null 2>&1; then
+            # Update the existing release in place, so a failure part-way never leaves the page empty.
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true > /dev/null \
+              || echo "Could not move the 'latest' tag; keeping the old one."
+            gh release upload latest "${files[@]}" --clobber
+            keep=$(printf '%s\n' "${files[@]##*/}")
+            gh release view latest --json assets -q '.assets[].name' | while read -r asset; do
+              grep -qxF "$asset" <<< "$keep" || gh release delete-asset latest "$asset" --yes
+            done
+            gh release edit latest --title "$title" --notes "$notes"
+          else
+            gh release create latest "${files[@]}" --target "$GITHUB_SHA" --title "$title" --notes "$notes"
+          fi

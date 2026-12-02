@@ -46,9 +46,26 @@ Google-generated app signing key (the default).
 | Ads | No, the app doesn't contain ads |
 | Content rating | Category *Game*. No violence, sexuality, language, drugs, crude humour or gambling. Users can't chat or share content, no location sharing, no unrestricted internet. Digital purchases: **yes**. The usual result is *Everyone* / PEGI 3 |
 | Target audience | 13–15, 16–17 and 18+. Leaving out under-13s keeps the app out of the stricter Families programme |
-| Data safety | **No** user data is collected or shared. Progress stays on the device, and purchases are handled by Google Play |
+| Data safety | See the answers below |
 | Advertising ID | No |
 | News, government, financial, health | No / none |
+
+### Data safety answers
+
+The cautious reading, since Google leaves the call to the developer. The game sends nothing itself;
+only the optional purchase involves data, and Google Play processes it.
+
+* Does your app collect or share any of the required user data types? **Yes**
+* Is all of the user data collected by your app encrypted in transit? **Yes** (it only goes through
+  Google Play's encrypted connection)
+* Do you provide a way for users to request that their data is deleted? **No**: the developer holds no
+  data. Progress lives on the phone and can be wiped with Settings → Reset progress.
+* Data types: only **Financial info → Purchase history**, with these answers:
+  * Collected: yes. Shared: no.
+  * Processed ephemerally: no.
+  * Required or optional: required.
+  * Purpose: App functionality (it unlocks Plus).
+* Every other data type: not collected.
 
 ## 5. Closed test (required for new personal accounts)
 

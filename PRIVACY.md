@@ -6,8 +6,9 @@ published on Google Play by the owner of the GitHub account
 
 ## The short version
 
-Grid Gym doesn't collect, sell or share any personal data. It has no accounts, no ads, no analytics and
-no tracking, and the app doesn't ask for internet access.
+Grid Gym doesn't sell or share any personal data. It has no accounts, no ads, no analytics and no
+tracking, and the game itself never uses the internet. The only data that leaves your phone is what
+Google Play needs to process the optional purchase (see *Purchases*).
 
 ## What stays on your phone
 
@@ -34,6 +35,8 @@ handles purchase data under the [Google Privacy Policy](https://policies.google.
 ## Permissions
 
 * **Vibrate** is used for optional haptic feedback during play.
+* **Internet** and **network state** are added by Google Play's billing library, which the optional
+  purchase uses. The game itself doesn't use them.
 
 ## Children
 
