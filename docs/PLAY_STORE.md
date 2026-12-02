@@ -79,13 +79,15 @@ only the optional purchase involves data, and Google Play processes it.
 
 Internal testing is useful for your own quick checks, but it doesn't count toward the 14 days.
 
-## 6. The one-time upgrade (Monetize → Products → In-app products)
+## 6. The one-time upgrade (Monetize with Play → Products → One-time products)
 
-Create a product:
+Create a product (older consoles call these *In-app products*):
 
 * Product ID: **`grid_gym_plus`** (exactly this; IDs can't be reused)
 * Name: *Grid Gym Plus*
 * Description: *Unlock every colour theme now, plus two exclusive themes. Cosmetic only.*
+* One purchase option of type **Buy**, left as the *backwards-compatible* option (the default). The app
+  reads that option's price.
 * Price: your choice, for example ₹199 or US$2.99. Play converts it for other countries.
 * Then **Activate** it.
 

@@ -3,7 +3,10 @@ name: Android CI
 on:
   push:
     branches: [main]
+    # Documentation and store-listing changes don't need a rebuild.
+    paths-ignore: ['**.md', 'docs/**', 'store/**', 'licenses/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'store/**', 'licenses/**']
   workflow_dispatch:
 
 permissions:
