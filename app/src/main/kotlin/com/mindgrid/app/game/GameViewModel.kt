@@ -1,6 +1,7 @@
 package com.mindgrid.app.game
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mindgrid.app.AppContainer
@@ -17,8 +18,6 @@ import com.mindgrid.engine.core.LevelSpec
 import com.mindgrid.engine.dotconnect.DotPuzzle
 import com.mindgrid.engine.dotconnect.DotState
 import kotlinx.coroutines.Dispatchers
-import android.os.SystemClock
-import android.util.Log
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

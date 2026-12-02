@@ -1,5 +1,7 @@
 package com.mindgrid.app.game
 
+import android.os.SystemClock
+import android.util.Log
 import com.mindgrid.engine.catalog.GameCatalog
 import com.mindgrid.engine.catalog.GeneratedPuzzle
 import com.mindgrid.engine.core.LevelSpec
@@ -7,8 +9,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import android.os.SystemClock
-import android.util.Log
 
 /** Logcat tag for generation timings (read by the emulator smoke test). */
 const val LOG_TAG = "MindGrid"
