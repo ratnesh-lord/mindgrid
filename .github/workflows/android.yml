@@ -69,6 +69,20 @@ jobs:
           keytool -printcert -jarfile "$aab" | grep -q "CN=Play upload key" || { echo "The bundle is not signed with the upload key"; exit 1; }
           echo "Signed with the upload key: $aab ($(stat -c %s "$aab") bytes)"
 
+      # Until the upload key secrets exist, still prove the Play build path works, with a throwaway key
+      # (that bundle is checked and deleted, never published).
+      - name: Check the Play bundle build (throwaway key)
+        if: env.UPLOAD_KEYSTORE_B64 == ''
+        run: |
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/throwaway.p12" -alias upload -keyalg RSA -keysize 2048 \
+            -validity 2 -storepass throwaway -dname "CN=Play upload key, OU=Throwaway"
+          UPLOAD_KEYSTORE_PATH="$RUNNER_TEMP/throwaway.p12" UPLOAD_KEYSTORE_PASSWORD=throwaway ./gradlew --stacktrace :app:bundleRelease -PplayUpload
+          aab=app/build/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$aab" | grep -q "CN=Play upload key" || { echo "bundle not signed with the upload key"; exit 1; }
+          unzip -p "$aab" base/manifest/AndroidManifest.xml | strings | grep -q "io.github.ratnesh_lord.gridgym" || { echo "wrong package name"; exit 1; }
+          echo "Play bundle path OK: $(stat -c %s "$aab") bytes, package io.github.ratnesh_lord.gridgym, signed with the upload key"
+          rm -f "$aab"
+
       - name: Upload the Play App Bundle
         if: env.UPLOAD_KEYSTORE_B64 != ''
         uses: actions/upload-artifact@v7
