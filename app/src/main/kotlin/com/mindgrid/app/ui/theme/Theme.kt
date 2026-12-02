@@ -1,11 +1,16 @@
 package com.mindgrid.app.ui.theme
 
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -47,12 +52,27 @@ fun categoryColor(category: Category, palette: BoardPalette): Color = when (cate
     Category.LOGIC -> palette.logic
 }
 
+// Scrims behind three-button navigation (the same values as enableEdgeToEdge's defaults).
+private val LIGHT_NAV_SCRIM = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DARK_NAV_SCRIM = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
 @Composable
 fun MindGridTheme(mode: ThemeMode = ThemeMode.SYSTEM, accent: AccentTheme = AccentTheme.AURORA, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
+    }
+    // Status and navigation bar icons follow the app's theme, which can differ from the system setting.
+    val activity = LocalActivity.current as? ComponentActivity
+    if (activity != null) {
+        DisposableEffect(activity, dark) {
+            activity.enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
+                navigationBarStyle = SystemBarStyle.auto(LIGHT_NAV_SCRIM, DARK_NAV_SCRIM) { dark },
+            )
+            onDispose {}
+        }
     }
     val primary = if (dark && accent == AccentTheme.MONO) Color(0xFFD0D0DA) else accent.primary
     val scheme = if (dark) {

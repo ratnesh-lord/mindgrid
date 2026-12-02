@@ -10,6 +10,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -88,114 +92,138 @@ fun SudokuBoard(p: SudokuPuzzle, s: SudokuState, ctx: BoardContext, modifier: Mo
     var notesMode by remember(p) { mutableStateOf(false) }
     val n = p.layout.size
     val conflicts = remember(s) { SudokuRules.conflicts(p, s) }
-    Column(modifier.fillMaxSize()) {
-        BoardFrame(n.toFloat(), n.toFloat(), Modifier.weight(1f)) { m ->
-            Canvas(
-                m.pointerInput(p) {
-                    detectTapGestures { o ->
-                        val cell = (floor(o.y / (size.height / n.toFloat())).toInt().coerceIn(0, n - 1)) * n + floor(o.x / (size.width / n.toFloat())).toInt().coerceIn(0, n - 1)
-                        selected = cell
-                        c.feedback(Feedback.TAP)
+    val grid: @Composable (Modifier) -> Unit = { m ->
+        Canvas(
+            m.pointerInput(p) {
+                detectTapGestures { o ->
+                    val cell = (floor(o.y / (size.height / n.toFloat())).toInt().coerceIn(0, n - 1)) * n + floor(o.x / (size.width / n.toFloat())).toInt().coerceIn(0, n - 1)
+                    selected = cell
+                    c.feedback(Feedback.TAP)
+                }
+            },
+        ) {
+            val cw = size.width / n
+            val sel = selected
+            val selValue = if (sel >= 0) SudokuRules.valueAt(p, s, sel) else 0
+            for (i in 0 until n * n) {
+                val r = i / n
+                val col = i % n
+                val related = sel >= 0 && (r == sel / n || col == sel % n || p.layout.boxOf[i] == p.layout.boxOf[sel])
+                val v = SudokuRules.valueAt(p, s, i)
+                val bg = when {
+                    i == sel -> palette.accent.copy(alpha = 0.32f)
+                    v != 0 && v == selValue -> palette.accent.copy(alpha = 0.16f)
+                    related -> palette.accent.copy(alpha = 0.07f)
+                    p.layout.diagonals && (r == col || r + col == n - 1) -> palette.number.copy(alpha = 0.1f)
+                    else -> Color.Transparent
+                }
+                if (bg != Color.Transparent) drawRect(bg, Offset(col * cw, r * cw), Size(cw, cw))
+                if (conflicts[i]) drawRect(palette.bad.copy(alpha = 0.16f), Offset(col * cw, r * cw), Size(cw, cw))
+                val center = Offset(col * cw + cw / 2, r * cw + cw / 2)
+                if (v != 0) {
+                    val given = p.givens[i] != 0
+                    val color = when {
+                        given -> palette.ink
+                        conflicts[i] || v != p.solution[i] -> palette.bad
+                        else -> palette.accent
                     }
-                },
-            ) {
-                val cw = size.width / n
+                    drawTextCentered(text, v.toString(), center, cw * 0.52f, color, if (given) FontWeight.SemiBold else FontWeight.Medium)
+                } else if (s.notes[i] != 0) {
+                    val cols = if (n == 4) 2 else 3
+                    val rows = (n + cols - 1) / cols
+                    for (d in 1..n) {
+                        if (s.notes[i] and (1 shl d) == 0) continue
+                        val k = d - 1
+                        val nx = col * cw + cw * ((k % cols) + 0.5f) / cols
+                        val ny = r * cw + cw * ((k / cols) + 0.5f) / rows
+                        drawTextCentered(text, d.toString(), Offset(nx, ny), cw * 0.22f, palette.muted, FontWeight.Medium)
+                    }
+                }
+            }
+            // Grid lines: thin for cells, thick for boxes.
+            for (k in 0..n) {
+                val thickV = k % p.layout.boxCols == 0
+                val thickH = k % p.layout.boxRows == 0
+                drawLine(if (thickV) palette.ink else palette.line, Offset(k * cw, 0f), Offset(k * cw, size.height), if (thickV) cw * 0.05f else cw * 0.015f)
+                drawLine(if (thickH) palette.ink else palette.line, Offset(0f, k * cw), Offset(size.width, k * cw), if (thickH) cw * 0.05f else cw * 0.015f)
+            }
+            for (h in c.hintCells) drawRect(palette.number, Offset((h % n) * cw, (h / n) * cw), Size(cw, cw), style = Stroke(cw * 0.07f))
+        }
+    }
+    val notesAndErase: @Composable RowScope.() -> Unit = {
+        FilterChip(selected = notesMode, onClick = { notesMode = !notesMode }, label = { Text("Notes") }, leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) })
+        FilterChip(selected = false, onClick = {
+            c.vm.commit(SudokuRules.autoNotes(p, latest))
+            c.feedback(Feedback.TAP)
+        }, label = { Text("Auto notes") }, leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, contentDescription = null) })
+        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable {
                 val sel = selected
-                val selValue = if (sel >= 0) SudokuRules.valueAt(p, s, sel) else 0
-                for (i in 0 until n * n) {
-                    val r = i / n
-                    val col = i % n
-                    val related = sel >= 0 && (r == sel / n || col == sel % n || p.layout.boxOf[i] == p.layout.boxOf[sel])
-                    val v = SudokuRules.valueAt(p, s, i)
-                    val bg = when {
-                        i == sel -> palette.accent.copy(alpha = 0.32f)
-                        v != 0 && v == selValue -> palette.accent.copy(alpha = 0.16f)
-                        related -> palette.accent.copy(alpha = 0.07f)
-                        p.layout.diagonals && (r == col || r + col == n - 1) -> palette.number.copy(alpha = 0.1f)
-                        else -> Color.Transparent
-                    }
-                    if (bg != Color.Transparent) drawRect(bg, Offset(col * cw, r * cw), Size(cw, cw))
-                    if (conflicts[i]) drawRect(palette.bad.copy(alpha = 0.16f), Offset(col * cw, r * cw), Size(cw, cw))
-                    val center = Offset(col * cw + cw / 2, r * cw + cw / 2)
-                    if (v != 0) {
-                        val given = p.givens[i] != 0
-                        val color = when {
-                            given -> palette.ink
-                            conflicts[i] || v != p.solution[i] -> palette.bad
-                            else -> palette.accent
-                        }
-                        drawTextCentered(text, v.toString(), center, cw * 0.52f, color, if (given) FontWeight.SemiBold else FontWeight.Medium)
-                    } else if (s.notes[i] != 0) {
-                        val cols = if (n == 4) 2 else 3
-                        val rows = (n + cols - 1) / cols
-                        for (d in 1..n) {
-                            if (s.notes[i] and (1 shl d) == 0) continue
-                            val k = d - 1
-                            val nx = col * cw + cw * ((k % cols) + 0.5f) / cols
-                            val ny = r * cw + cw * ((k / cols) + 0.5f) / rows
-                            drawTextCentered(text, d.toString(), Offset(nx, ny), cw * 0.22f, palette.muted, FontWeight.Medium)
-                        }
-                    }
+                if (sel >= 0) {
+                    c.vm.commit(SudokuRules.erase(p, latest, sel))
+                    c.feedback(Feedback.REMOVE)
                 }
-                // Grid lines: thin for cells, thick for boxes.
-                for (k in 0..n) {
-                    val thickV = k % p.layout.boxCols == 0
-                    val thickH = k % p.layout.boxRows == 0
-                    drawLine(if (thickV) palette.ink else palette.line, Offset(k * cw, 0f), Offset(k * cw, size.height), if (thickV) cw * 0.05f else cw * 0.015f)
-                    drawLine(if (thickH) palette.ink else palette.line, Offset(0f, k * cw), Offset(size.width, k * cw), if (thickH) cw * 0.05f else cw * 0.015f)
-                }
-                for (h in c.hintCells) drawRect(palette.number, Offset((h % n) * cw, (h / n) * cw), Size(cw, cw), style = Stroke(cw * 0.07f))
-            }
-        }
-        // Keypad.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilterChip(selected = notesMode, onClick = { notesMode = !notesMode }, label = { Text("Notes") }, leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) })
-            FilterChip(selected = false, onClick = {
-                c.vm.commit(SudokuRules.autoNotes(p, latest))
-                c.feedback(Feedback.TAP)
-            }, label = { Text("Auto notes") }, leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, contentDescription = null) })
-            Spacer(Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable {
-                    val sel = selected
-                    if (sel >= 0) {
-                        c.vm.commit(SudokuRules.erase(p, latest, sel))
-                        c.feedback(Feedback.REMOVE)
-                    }
-                }.padding(horizontal = 14.dp, vertical = 8.dp),
-            ) { Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = "Erase") }
-        }
-        Spacer(Modifier.height(8.dp))
-        val digits = (1..n).toList()
-        val perRow = if (n == 9) 9 else n
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            digits.take(perRow).forEach { d ->
-                val remaining = n - (0 until n * n).count { SudokuRules.valueAt(p, s, it) == d }
-                Box(
-                    Modifier.weight(1f).aspectRatio(0.8f).testTag("digit-$d").clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .clickable(enabled = remaining > 0 || notesMode) {
-                            val sel = selected
-                            if (sel < 0 || !c.enabled) return@clickable
-                            if (notesMode) {
-                                c.vm.commit(SudokuRules.toggleNote(p, latest, sel, d))
-                                c.feedback(Feedback.TAP)
-                            } else {
-                                val next = SudokuRules.place(p, latest, sel, d)
-                                c.vm.commit(next)
-                                c.feedback(if (next.mistakes > latest.mistakes) Feedback.ERROR else Feedback.PLACE, 0.8f + d * 0.05f)
+            }.padding(horizontal = 14.dp, vertical = 8.dp),
+        ) { Icon(Icons.AutoMirrored.Rounded.Backspace, contentDescription = "Erase") }
+    }
+    val keypad: @Composable (perRow: Int, keyAspect: Float) -> Unit = { perRow, keyAspect ->
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..n).chunked(perRow).forEach { rowDigits ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    rowDigits.forEach { d ->
+                        val remaining = n - (0 until n * n).count { SudokuRules.valueAt(p, s, it) == d }
+                        Box(
+                            Modifier.weight(1f).aspectRatio(keyAspect).testTag("digit-$d").clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .clickable(enabled = remaining > 0 || notesMode) {
+                                    val sel = selected
+                                    if (sel < 0 || !c.enabled) return@clickable
+                                    if (notesMode) {
+                                        c.vm.commit(SudokuRules.toggleNote(p, latest, sel, d))
+                                        c.feedback(Feedback.TAP)
+                                    } else {
+                                        val next = SudokuRules.place(p, latest, sel, d)
+                                        c.vm.commit(next)
+                                        c.feedback(if (next.mistakes > latest.mistakes) Feedback.ERROR else Feedback.PLACE, 0.8f + d * 0.05f)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(d.toString(), style = MaterialTheme.typography.headlineSmall.merge(Numeric), color = if (remaining > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                                Text(if (remaining > 0) "$remaining" else "✓", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(d.toString(), style = MaterialTheme.typography.headlineSmall.merge(Numeric), color = if (remaining > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                        Text(if (remaining > 0) "$remaining" else "✓", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
+                    // Keeps the keys of a short last row the same width as the others.
+                    repeat(perRow - rowDigits.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
+    }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight * 1.25f) {
+            // Landscape and wide screens: the grid fills the height, the keypad sits beside it.
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                BoardFrame(n.toFloat(), n.toFloat(), Modifier.weight(1f).fillMaxHeight()) { m -> grid(m) }
+                Column(Modifier.width(minOf(maxWidth * 0.42f, 320.dp)).padding(end = 12.dp), verticalArrangement = Arrangement.Center) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { notesAndErase() }
+                    Spacer(Modifier.height(8.dp))
+                    keypad(if (n == 4) 2 else 3, 1.4f)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                BoardFrame(n.toFloat(), n.toFloat(), Modifier.weight(1f)) { m -> grid(m) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    notesAndErase()
+                }
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.padding(horizontal = 12.dp)) { keypad(n, 0.8f) }
+                Spacer(Modifier.height(6.dp))
+            }
+        }
     }
 }
 

@@ -10,15 +10,18 @@ before you see it, so levels never run out and are never impossible.
 
 ## Download
 
-The latest APK is published by CI on every push to `main`:
+The latest APK is published by CI on every push to `main`, after the tests and an emulator run on
+Android 10 and Android 15 pass:
 **[Releases → latest → `mindgrid.apk`](../../releases/latest)**.
 
 1. Open the link on your phone and download `mindgrid.apk`.
 2. When Android asks, allow *Install unknown apps* for your browser, then install.
 3. Updates install over the previous version. (CI signs with a cached key; see *Signing* below.)
 
-Screenshots of every screen and board are attached to the same release (`screenshots.zip`). They are
-also on the [`ci-artifacts`](../../tree/ci-artifacts) branch.
+The same release has screenshots: `screenshots.zip` (renders of every screen and board, light and dark)
+and `device-screenshots.zip` (the Android 15 emulator run: every game at level 1 and at Insane,
+landscape, dark theme). They are also on the [`ci-artifacts`](../../tree/ci-artifacts) and
+[`ci-device-35`](../../tree/ci-device-35) branches.
 
 ## Games
 
@@ -106,7 +109,14 @@ In CI, add the repository secrets `MINDGRID_KEYSTORE_BASE64` (`base64 -w0 mindgr
    progress, finishing a career level through the ViewModel, touch tests that solve Dot Connect, Number
    Trail, N-Queens and Mini Sudoku with real drags and taps, and screenshot renders of every screen and
    board;
-4. builds the release APK, runs lint, and publishes the APK and screenshots as the `latest` release.
+4. builds the release APK (R8-minified) and runs lint, printing any findings in the log;
+5. installs that release APK on Android 10 and Android 15 emulators and drives the real UI
+   (`scripts/device/smoke.sh`): every screen, every game at career level 1 and at free-play Insane,
+   swipes on a 2048 board, a shared puzzle code, an unfinished game surviving a process kill, the dark
+   theme, and rotation mid-game. It records start-up time, generation times, memory and frame stats,
+   and fails on any crash, ANR or missing screen. Results and screenshots go to the `ci-device-29` and
+   `ci-device-35` branches;
+6. if everything passed, replaces the `latest` release with the new APK and screenshots.
 
 For a longer soak test of the generators: `./gradlew :engine:catalog:test -Dmindgrid.scale=50`.
 

@@ -162,7 +162,8 @@ fun GameScreen(request: PlayRequest) {
                     }
                     if (maxWidth >= 560.dp && maxWidth > maxHeight * 1.2f) {
                         // Landscape and wide screens: board on the left, status and controls on the right.
-                        Row(Modifier.fillMaxSize()) {
+                        // Both panes stay above the navigation bar.
+                        Row(Modifier.fillMaxSize().navigationBarsPadding()) {
                             boardPane(Modifier.weight(1f).fillMaxHeight())
                             Column(Modifier.width(320.dp).fillMaxHeight()) {
                                 StatusArea(vm, ui)

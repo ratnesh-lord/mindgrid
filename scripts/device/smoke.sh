@@ -49,6 +49,13 @@ open_board() {
   return 0
 }
 
+# Keep the screen on and unlocked: with the display off, screenshots are black and taps are lost.
+adb shell svc power stayon true
+adb shell settings put system screen_off_timeout 1800000
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
+adb shell input keyevent 82
+sleep 2
 adb logcat -G 16M > /dev/null 2>&1 || true
 adb logcat -c
 adb install -r "$APK" > /dev/null || { log "FAIL: adb install"; exit 1; }

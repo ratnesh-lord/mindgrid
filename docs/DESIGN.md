@@ -178,13 +178,16 @@ Done in this version:
 1. Engine core and all 16 engines, with verified generation and scale tests.
 2. Catalog: categories, tutorials, career/daily/weekly/free-play specs, share codes.
 3. Android app: all screens, 16 boards, MVVM, Room, DataStore, autosave/resume, XP, achievements,
-   cosmetic themes unlocked by level, haptics, synthesised sound, dark/light mode.
-4. CI: engine tests, Robolectric app tests (persistence, touch interactions, screenshots), signed APK
-   published to GitHub Releases.
+   cosmetic themes unlocked by level, haptics, synthesised sound, dark/light mode, landscape and
+   wide-screen game layout (board left, controls right).
+4. CI: engine tests, Robolectric app tests (persistence, touch interactions, screenshots), an emulator
+   smoke test of the release APK on Android 10 and 15 (every screen and game, process death, rotation),
+   and a signed APK published to GitHub Releases only when all of that passes.
 
 Next candidates:
 
 * Global leaderboards (needs a backend: e.g. Firebase or Play Games Services, opt-in).
 * Optional cloud sync beyond Android Auto Backup (e.g. Play Games saved games).
-* Tablet two-pane layouts, more Pattern Logic rule families, more Nonogram picture styles.
+* Richer tablet layouts (e.g. library and mode details side by side), more Pattern Logic rule families,
+  more Nonogram picture styles.
 * Optional rewarded-ad hint top-ups or a one-time "supporter" unlock (cosmetic only), if ever needed.
