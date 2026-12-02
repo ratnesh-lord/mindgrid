@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -108,7 +109,7 @@ fun ModeScreen(modeId: String) {
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
                     )
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { nav.push(Screen.Game(CareerPlay(mode.id))) }, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { nav.push(Screen.Game(CareerPlay(mode.id))) }, modifier = Modifier.fillMaxWidth().testTag("play-career")) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text(if (ui.hasSave) "Continue level ${ui.card.careerLevel} (${(ui.saveCompletion * 100).toInt()}%)" else "Play level ${ui.card.careerLevel}")
@@ -124,7 +125,7 @@ fun ModeScreen(modeId: String) {
                     val selected = d == selectedTier
                     val c = tierColor(d)
                     Box(
-                        Modifier.clip(RoundedCornerShape(14.dp))
+                        Modifier.testTag("tier-${d.name}").clip(RoundedCornerShape(14.dp))
                             .background(if (selected) c else c.copy(alpha = 0.12f))
                             .clickable { tier = d }
                             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -158,7 +159,7 @@ fun ModeScreen(modeId: String) {
                     val v = mode.engine.variants.firstOrNull { it.id == variant && it.minTier <= selectedTier }?.id
                     nav.push(Screen.Game(FreePlay(mode.id, selectedTier, v)))
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("play-free"),
             ) {
                 Icon(Icons.Rounded.Shuffle, contentDescription = null)
                 Spacer(Modifier.width(6.dp))

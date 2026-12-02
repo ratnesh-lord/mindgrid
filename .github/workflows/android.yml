@@ -65,12 +65,33 @@ jobs:
         continue-on-error: true
         run: ./gradlew :app:lintDebug
 
+      - name: Lint summary
+        if: always()
+        run: |
+          f=app/build/reports/lint-results-debug.sarif
+          if [ -f "$f" ]; then
+            jq -r '.runs[].results[] | "\(.level)\t\(.ruleId)\t\(.locations[0].physicalLocation.artifactLocation.uri // "-"):\(.locations[0].physicalLocation.region.startLine // 0)\t\(.message.text)"' "$f" | sort > lint-summary.txt
+            cut -c1-400 lint-summary.txt
+            echo "Lint totals by level:"
+            cut -f1 lint-summary.txt | sort | uniq -c
+          else
+            echo "No lint report found."
+          fi
+
       - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
           name: mindgrid-apks
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+
+      - name: Upload Robolectric screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: robolectric-screenshots
+          path: app/build/screenshots/*.png
+          if-no-files-found: ignore
 
       - name: Upload reports and screenshots
         if: always()
@@ -100,21 +121,114 @@ jobs:
             git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-artifacts
           fi
 
-      - name: Publish the APK as the "latest" release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  # Installs the release APK on emulators (Android 10, the minimum, and Android 15) and drives the
+  # real UI: every screen and every game mode, autosave across a process kill, dark mode, rotation.
+  device:
+    name: Smoke test on Android ${{ matrix.api }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 35]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: mindgrid-apks
+          path: apks
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the smoke test on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/device/smoke.sh apks/release/app-release.apk device-out
+
+      - name: Show the summary
+        if: always()
+        run: cat device-out/summary.txt || true
+
+      - name: Upload device results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: device-api${{ matrix.api }}
+          path: device-out
+          if-no-files-found: ignore
+
+      # Also pushed to a branch, so the screenshots can be fetched with plain git.
+      - name: Publish device results to the ci-device-${{ matrix.api }} branch
+        if: always() && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ci-device-${{ matrix.api }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/mindgrid.apk"
-          shots=""
-          if [ -d app/build/screenshots ] && [ -n "$(ls -A app/build/screenshots)" ]; then
-            (cd app/build/screenshots && zip -qr "$RUNNER_TEMP/screenshots.zip" .)
-            shots="$RUNNER_TEMP/screenshots.zip"
+          if [ -d device-out ]; then
+            tmp=$(mktemp -d)
+            cp -r device-out/. "$tmp/"
+            rm -f "$tmp/logcat.txt"
+            grep -E "MindGrid|AndroidRuntime|FATAL|ANR" device-out/logcat.txt > "$tmp/logcat-filtered.txt" || true
+            cd "$tmp"
+            git init -q
+            git checkout -q -b "$BRANCH"
+            git add .
+            git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q -m "Device results for ${GITHUB_SHA::7}"
+            git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
           fi
+
+  # The "latest" release is only replaced when the build, the tests and both device runs pass.
+  release:
+    name: Publish the latest release
+    needs: [build, device]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      KEYSTORE_B64: ${{ secrets.MINDGRID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: mindgrid-apks
+          path: apks
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: robolectric-screenshots
+          path: robolectric-screenshots
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: device-api35
+          path: device-api35
+
+      - name: Publish
+        run: |
+          cp apks/release/app-release.apk "$RUNNER_TEMP/mindgrid.apk"
+          (cd robolectric-screenshots && zip -qr "$RUNNER_TEMP/screenshots.zip" .)
+          (cd device-api35/shots && zip -qr "$RUNNER_TEMP/device-screenshots.zip" .)
           signed="debug key (set the MINDGRID_KEYSTORE_* secrets for a stable release key)"
           if [ -n "$KEYSTORE_B64" ]; then signed="release key"; fi
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest "$RUNNER_TEMP/mindgrid.apk" $shots \
+          gh release create latest "$RUNNER_TEMP/mindgrid.apk" "$RUNNER_TEMP/screenshots.zip" "$RUNNER_TEMP/device-screenshots.zip" \
             --target "$GITHUB_SHA" \
             --title "MINDGRID — latest build (${GITHUB_SHA::7})" \
-            --notes "Built from ${GITHUB_SHA} by run #${GITHUB_RUN_NUMBER}. Signed with the ${signed}. Install on Android 10+: open this page on your phone, download mindgrid.apk, and allow 'Install unknown apps' for your browser when asked."
+            --notes "Built from ${GITHUB_SHA} by run #${GITHUB_RUN_NUMBER}. Signed with the ${signed}. Passed the engine and app tests and an emulator smoke test on Android 10 and Android 15. Install on Android 10+: open this page on your phone, download mindgrid.apk, and allow 'Install unknown apps' for your browser when asked. screenshots.zip has renders of every board; device-screenshots.zip has screenshots from the Android 15 emulator run."

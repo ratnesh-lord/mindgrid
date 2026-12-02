@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,7 +55,7 @@ fun LibraryScreen() {
                 }
                 items(cards.filter { it.mode.category == category }, key = { it.mode.id }) { card ->
                     val tint = categoryColor(category, palette)
-                    SoftCard(Modifier.fillMaxWidth(), onClick = { nav.push(Screen.Mode(card.mode.id)) }) {
+                    SoftCard(Modifier.fillMaxWidth().testTag("mode-${card.mode.id}"), onClick = { nav.push(Screen.Mode(card.mode.id)) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             ModeIcon(card.mode.id, tint, 54.dp)
                             Spacer(Modifier.width(14.dp))

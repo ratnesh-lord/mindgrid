@@ -7,6 +7,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import android.os.SystemClock
+import android.util.Log
+
+/** Logcat tag for generation timings (read by the emulator smoke test). */
+const val LOG_TAG = "MindGrid"
 
 /** Generates the next level in the background so "Next level" is instant. */
 class Prefetcher(private val scope: CoroutineScope) {
@@ -17,7 +22,12 @@ class Prefetcher(private val scope: CoroutineScope) {
     fun prefetch(spec: LevelSpec, avoid: Set<String>) {
         synchronized(cache) {
             if (cache.containsKey(key(spec))) return
-            cache[key(spec)] = scope.async(Dispatchers.Default) { GameCatalog.generate(spec, avoid) }
+            cache[key(spec)] = scope.async(Dispatchers.Default) {
+                val started = SystemClock.elapsedRealtime()
+                GameCatalog.generate(spec, avoid).also {
+                    Log.i(LOG_TAG, "prefetch mode=${spec.modeId} tier=${spec.difficulty.name} ms=${SystemClock.elapsedRealtime() - started}")
+                }
+            }
             while (cache.size > 6) cache.remove(cache.keys.first())?.cancel()
         }
     }

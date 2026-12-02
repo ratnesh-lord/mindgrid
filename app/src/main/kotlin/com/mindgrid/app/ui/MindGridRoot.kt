@@ -18,6 +18,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -52,7 +54,8 @@ fun MindGridRoot(container: AppContainer) {
             LocalSettings provides settings,
         ) {
             // Surface sets the default content colour (onBackground), so plain Text is readable in dark mode.
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            // testTagsAsResourceId exposes test tags to UI Automator, which the emulator smoke test uses.
+            Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaterialTheme.colorScheme.background) {
                 AnimatedContent(
                     targetState = navigator.current,
                     contentKey = { it.id },

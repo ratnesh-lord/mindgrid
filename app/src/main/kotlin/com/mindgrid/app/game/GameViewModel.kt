@@ -17,6 +17,8 @@ import com.mindgrid.engine.core.LevelSpec
 import com.mindgrid.engine.dotconnect.DotPuzzle
 import com.mindgrid.engine.dotconnect.DotState
 import kotlinx.coroutines.Dispatchers
+import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -148,9 +150,17 @@ class GameViewModel(private val container: AppContainer, val request: PlayReques
             }
             val resumed = save != null && save.seed == spec.seed && save.difficulty == spec.difficulty.ordinal
             val avoid = if (!resumed && (kind == ChallengeKind.CAREER || kind == ChallengeKind.FREE_PLAY)) container.progress.seenFingerprints(mode.id) else emptySet()
+            val started = SystemClock.elapsedRealtime()
+            var source = "generated"
             val generated = withContext(Dispatchers.Default) {
-                if (resumed) GameCatalog.generate(spec) else container.prefetcher.take(spec, avoid) ?: GameCatalog.generate(spec, avoid)
+                if (resumed) {
+                    source = "resumed"
+                    GameCatalog.generate(spec)
+                } else {
+                    container.prefetcher.take(spec, avoid)?.also { source = "prefetched" } ?: GameCatalog.generate(spec, avoid)
+                }
             }
+            Log.i(LOG_TAG, "load mode=${mode.id} tier=${spec.difficulty.name} variant=${generated.spec.variant} source=$source ms=${SystemClock.elapsedRealtime() - started}")
             val initial = rules.initialState(generated.puzzle)
             val state = if (resumed) rules.decode(generated.puzzle, save!!.state) ?: initial else initial
             if (resumed) _elapsed.value = save!!.elapsedMs
