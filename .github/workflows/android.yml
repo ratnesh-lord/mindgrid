@@ -121,7 +121,7 @@ jobs:
 
       # Screenshots also go to the ci-artifacts branch, so they can be fetched with plain git.
       - name: Publish screenshots to the ci-artifacts branch
-        if: always() && github.event_name == 'push'
+        if: always() && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -191,7 +191,7 @@ jobs:
 
       # Also pushed to a branch, so the screenshots can be fetched with plain git.
       - name: Publish device results to the ci-device-${{ matrix.api }} branch
-        if: always() && github.event_name == 'push'
+        if: always() && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ci-device-${{ matrix.api }}
@@ -213,7 +213,7 @@ jobs:
   release:
     name: Publish the latest release
     needs: [build, device]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
