@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      KEYSTORE_B64: ${{ secrets.MINDGRID_KEYSTORE_BASE64 }}
+      UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v7
 
@@ -30,8 +30,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # Without a release key, APKs are signed with Android's debug key. Reusing the same debug key
-      # across runs lets each new APK install over the previous one.
+      # APKs are signed with Android's debug key. Reusing the same debug key across runs lets each new
+      # APK install over the previous one. Only the Play App Bundle uses the upload key.
       - name: Reuse the CI debug signing key
         if: github.event_name != 'pull_request'
         uses: actions/cache@v6
@@ -39,11 +39,11 @@ jobs:
           path: ~/.android/debug.keystore
           key: mindgrid-debug-keystore-v1
 
-      - name: Restore release keystore (only if the secret is set)
-        if: env.KEYSTORE_B64 != ''
+      - name: Restore the Play upload key (only if the secrets are set)
+        if: env.UPLOAD_KEYSTORE_B64 != ''
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          echo "MINDGRID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "$UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          echo "UPLOAD_KEYSTORE_PATH=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
 
       - name: Compile the app (debug APK)
         run: ./gradlew --stacktrace :app:assembleDebug
@@ -55,11 +55,26 @@ jobs:
         run: ./gradlew --stacktrace :app:testDebugUnitTest
 
       - name: Build APKs
-        env:
-          MINDGRID_KEYSTORE_PASSWORD: ${{ secrets.MINDGRID_KEYSTORE_PASSWORD }}
-          MINDGRID_KEY_ALIAS: ${{ secrets.MINDGRID_KEY_ALIAS }}
-          MINDGRID_KEY_PASSWORD: ${{ secrets.MINDGRID_KEY_PASSWORD }}
         run: ./gradlew --stacktrace :app:assembleRelease
+
+      # The .aab for Google Play, signed with the upload key. Skipped until the UPLOAD_KEYSTORE_* secrets
+      # exist, so a bundle signed with the CI debug key can never become the app's upload key by mistake.
+      - name: Build the Play App Bundle
+        if: env.UPLOAD_KEYSTORE_B64 != ''
+        env:
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew --stacktrace :app:bundleRelease -PplayUpload
+          aab=app/build/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$aab" | grep -q "CN=Play upload key" || { echo "The bundle is not signed with the upload key"; exit 1; }
+          echo "Signed with the upload key: $aab ($(stat -c %s "$aab") bytes)"
+
+      - name: Upload the Play App Bundle
+        if: env.UPLOAD_KEYSTORE_B64 != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: play-bundle
+          path: app/build/outputs/bundle/release/app-release.aab
 
       - name: Lint
         continue-on-error: true
@@ -203,7 +218,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      KEYSTORE_B64: ${{ secrets.MINDGRID_KEYSTORE_BASE64 }}
+      UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/download-artifact@v7
         with:
@@ -220,15 +235,27 @@ jobs:
           name: device-api35
           path: device-api35
 
+      - name: Download the Play App Bundle (when the upload key is set up)
+        if: env.UPLOAD_KEYSTORE_B64 != ''
+        uses: actions/download-artifact@v7
+        with:
+          name: play-bundle
+          path: play-bundle
+
       - name: Publish
         run: |
-          cp apks/release/app-release.apk "$RUNNER_TEMP/mindgrid.apk"
+          cp apks/release/app-release.apk "$RUNNER_TEMP/grid-gym.apk"
           (cd robolectric-screenshots && zip -qr "$RUNNER_TEMP/screenshots.zip" .)
           (cd device-api35/shots && zip -qr "$RUNNER_TEMP/device-screenshots.zip" .)
-          signed="debug key (set the MINDGRID_KEYSTORE_* secrets for a stable release key)"
-          if [ -n "$KEYSTORE_B64" ]; then signed="release key"; fi
+          files=("$RUNNER_TEMP/grid-gym.apk" "$RUNNER_TEMP/screenshots.zip" "$RUNNER_TEMP/device-screenshots.zip")
+          bundle_note="No Google Play bundle yet: add the UPLOAD_KEYSTORE_BASE64 and UPLOAD_KEYSTORE_PASSWORD repository secrets to get one."
+          if [ -f play-bundle/app-release.aab ]; then
+            cp play-bundle/app-release.aab "$RUNNER_TEMP/grid-gym-play.aab"
+            files+=("$RUNNER_TEMP/grid-gym-play.aab")
+            bundle_note="grid-gym-play.aab is the App Bundle to upload to Google Play (package io.github.ratnesh_lord.gridgym, signed with the upload key)."
+          fi
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest "$RUNNER_TEMP/mindgrid.apk" "$RUNNER_TEMP/screenshots.zip" "$RUNNER_TEMP/device-screenshots.zip" \
+          gh release create latest "${files[@]}" \
             --target "$GITHUB_SHA" \
-            --title "MINDGRID — latest build (${GITHUB_SHA::7})" \
-            --notes "Built from ${GITHUB_SHA} by run #${GITHUB_RUN_NUMBER}. Signed with the ${signed}. Passed the engine and app tests and an emulator smoke test on Android 10 and Android 15. Install on Android 10+: open this page on your phone, download mindgrid.apk, and allow 'Install unknown apps' for your browser when asked. screenshots.zip has renders of every board; device-screenshots.zip has screenshots from the Android 15 emulator run."
+            --title "Grid Gym — latest build (${GITHUB_SHA::7})" \
+            --notes "Built from ${GITHUB_SHA} by run #${GITHUB_RUN_NUMBER}. Passed the engine and app tests and an emulator smoke test on Android 10 and Android 15. To sideload on Android 10+: open this page on your phone, download grid-gym.apk, and allow 'Install unknown apps' for your browser when asked (it updates an earlier install in place). ${bundle_note} screenshots.zip has renders of every board; device-screenshots.zip has screenshots from the Android 15 emulator run."

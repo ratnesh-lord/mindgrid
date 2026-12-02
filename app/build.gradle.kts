@@ -8,9 +8,21 @@ plugins {
     alias(libs.plugins.room)
 }
 
-// Release signing comes from environment variables (GitHub Actions secrets). Nothing secret is committed.
-// Without them, release builds are signed with the debug key so CI still produces an installable APK.
-val releaseKeystore: String? = System.getenv("MINDGRID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
+// Signing. Nothing secret is committed.
+// - The App Bundle for Google Play is signed with the Play upload key when CI passes -PplayUpload and
+//   the key is available (restored from the UPLOAD_KEYSTORE_* GitHub secrets).
+// - Every other build, including the release APK for sideloading, is signed with the debug key, so a
+//   sideloaded install keeps updating in place.
+val uploadKeystore: String? = System.getenv("UPLOAD_KEYSTORE_PATH")?.takeIf { it.isNotBlank() && file(it).exists() }
+val playBuild: Boolean = providers.gradleProperty("playUpload").isPresent
+if (playBuild && uploadKeystore == null) {
+    error("-PplayUpload needs the upload key: set UPLOAD_KEYSTORE_PATH and UPLOAD_KEYSTORE_PASSWORD.")
+}
+
+// Google Play package name (permanent once the app is published). Sideloaded APKs keep the original
+// ID so an existing install updates in place and keeps its progress.
+val playApplicationId = "io.github.ratnesh_lord.gridgym"
+val sideloadApplicationId = "com.mindgrid.app"
 val ciRunNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {
@@ -23,7 +35,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.mindgrid.app"
+        applicationId = if (playBuild) playApplicationId else sideloadApplicationId
         minSdk = 29 // Android 10
         targetSdk = 36
         versionCode = ciRunNumber
@@ -32,12 +44,12 @@ android {
     }
 
     signingConfigs {
-        if (releaseKeystore != null) {
-            create("release") {
-                storeFile = file(releaseKeystore)
-                storePassword = System.getenv("MINDGRID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("MINDGRID_KEY_ALIAS")
-                keyPassword = System.getenv("MINDGRID_KEY_PASSWORD")
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
             }
         }
     }
@@ -51,11 +63,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (releaseKeystore != null) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = if (playBuild) signingConfigs.getByName("upload") else signingConfigs.getByName("debug")
         }
     }
 

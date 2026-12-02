@@ -1,4 +1,6 @@
-# MINDGRID — Train Your Brain
+# Grid Gym — Train Your Brain
+
+(Formerly MINDGRID; the repository keeps its original name.)
 
 A free, offline Android brain-training puzzle game with **16 puzzle types** and **endless,
 procedurally generated levels**. Every puzzle is generated on the phone from a seed and checked by a solver
@@ -12,11 +14,12 @@ before you see it, so levels never run out and are never impossible.
 
 The latest APK is published by CI on every push to `main`, after the tests and an emulator run on
 Android 10 and Android 15 pass:
-**[Releases → latest → `mindgrid.apk`](../../releases/latest)**.
+**[Releases → latest → `grid-gym.apk`](../../releases/latest)**.
 
-1. Open the link on your phone and download `mindgrid.apk`.
+1. Open the link on your phone and download `grid-gym.apk`.
 2. When Android asks, allow *Install unknown apps* for your browser, then install.
-3. Updates install over the previous version. (CI signs with a cached key; see *Signing* below.)
+3. Updates install over the previous version and keep your progress (the sideload APK keeps the
+   original app ID `com.mindgrid.app` and CI's debug key; see *Signing* below).
 
 The same release has screenshots: `screenshots.zip` (renders of every screen and board, light and dark)
 and `device-screenshots.zip` (the Android 15 emulator run: every game at level 1 and at Insane,
@@ -28,23 +31,24 @@ landscape, dark theme). They are also on the [`ci-artifacts`](../../tree/ci-arti
 | Path Puzzles | Number Puzzles | Logic & Strategy |
 |---|---|---|
 | **Dot Connect**: join coloured pairs; fill the board from Normal | **Mini Sudoku**: 4×4 → 6×6 → 9×9, X-Sudoku at the top | **N-Queens**: classic, open board, and colour-region boards |
-| **Zip**: one path through 1…N; walls, shapes, must-visit cells, time attack | **Classic Sudoku**: 9×9 rated by the hardest technique needed | **Light Up**: light every cell with bulbs (Akari) |
+| **Waypoints**: one path through 1…N; walls, shapes, must-visit cells, time attack | **Classic Sudoku**: 9×9 rated by the hardest technique needed | **Light Up**: light every cell with bulbs (Akari) |
 | **Number Trail**: trace numbers in order; odd/even/descending/rocks/move limit/countdown/memory/hidden-number variations | **Number Path**: a route whose numbers add up to the target | **Nonogram**: reveal generated pixel art |
 | **One Line**: trace the figure in one stroke (double and one-way lines) | **2048**: reach the goal tile; every level is checked by a solver bot | **Memory Grid**: recall patterns and sequences |
-| **Maze Logic**: keys, doors and fog | **Patches**: LinkedIn-style rectangle division (Shikaku variant) | **Pattern Logic**: Raven-style matrices and number sequences |
+| **Maze Logic**: keys, doors and fog | **Quilt**: divide the grid into rectangular patches (Shikaku variant) | **Pattern Logic**: Raven-style matrices and number sequences |
 | | | **Color Sort**: sort colours into tubes |
 
 Every game has its own endless career (Beginner → Easy → Normal → Medium → Hard → Expert → Master →
 Insane, then Insane forever) plus free play at any difficulty. Each game also has a daily puzzle, its own
 statistics and a tutorial. On top of that there are 3 featured dailies, a weekly challenge, XP and
 player levels, 31 achievements, personal bests, colour themes unlocked by level, dark/light mode,
-haptics, synthesised sound effects, hints that explain their reasoning, undo/redo, pause, autosave and
-shareable puzzle codes.
+haptics, synthesised sound effects, hints that explain their reasoning (two per puzzle), undo/redo, pause,
+autosave, a read-only review of the finished board, and shareable puzzle codes.
 
 ### Rule notes
 
-* **Patches** follows LinkedIn's game (launched March 2026), which is a Shikaku variant. You divide the
-  grid into rectangles, each holding exactly one clue. The number is the area, and the icon fixes the
+* **Quilt** uses the rules of LinkedIn's *Patches*, a Shikaku variant (renamed to avoid LinkedIn's game
+  names; *Zip* became **Waypoints** for the same reason). You divide the grid into rectangles, each
+  holding exactly one clue. The number is the area, and the icon fixes the
   shape (square, wide, tall or any). Some clues show only a shape. On Hard and above, grey holes act as
   obstacles.
 * **Number Trail**: the board is full of numbers and every step goes to a neighbouring cell, diagonals
@@ -84,18 +88,23 @@ Install a built APK with `adb install -r app/build/outputs/apk/release/app-relea
 
 ### Signing
 
-Without a release key, release builds are signed with the debug key so they still install. To sign with
-your own key:
+Two signing paths, and nothing secret is committed:
+
+* **Sideload APK** (`assembleRelease`): signed with the debug key, application ID `com.mindgrid.app`. CI
+  caches its debug key, so each new APK updates the previous install in place.
+* **Google Play App Bundle** (`bundleRelease -PplayUpload`): application ID
+  `io.github.ratnesh_lord.gridgym`, signed with your **upload key**. Google Play re-signs it with the app
+  signing key it manages (Play App Signing). The build fails if `-PplayUpload` is given without the key.
 
 ```bash
-keytool -genkeypair -v -keystore mindgrid.jks -alias mindgrid -keyalg RSA -keysize 2048 -validity 10000
-export MINDGRID_KEYSTORE_PATH=$PWD/mindgrid.jks
-export MINDGRID_KEYSTORE_PASSWORD=...  MINDGRID_KEY_ALIAS=mindgrid  MINDGRID_KEY_PASSWORD=...
-./gradlew :app:assembleRelease
+export UPLOAD_KEYSTORE_PATH=/path/to/upload-keystore.p12   # PKCS12, key alias "upload"
+export UPLOAD_KEYSTORE_PASSWORD=...
+./gradlew :app:bundleRelease -PplayUpload
 ```
 
-In CI, add the repository secrets `MINDGRID_KEYSTORE_BASE64` (`base64 -w0 mindgrid.jks`),
-`MINDGRID_KEYSTORE_PASSWORD`, `MINDGRID_KEY_ALIAS` and `MINDGRID_KEY_PASSWORD`. Never commit the keystore.
+In CI, add two repository secrets (Settings → Secrets and variables → Actions):
+`UPLOAD_KEYSTORE_BASE64` (`base64 -w0 upload-keystore.p12`) and `UPLOAD_KEYSTORE_PASSWORD`. CI then
+attaches `grid-gym-play.aab` to the `latest` release. Never commit the keystore.
 
 ## Continuous integration
 
@@ -109,14 +118,16 @@ In CI, add the repository secrets `MINDGRID_KEYSTORE_BASE64` (`base64 -w0 mindgr
    progress, finishing a career level through the ViewModel, touch tests that solve Dot Connect, Number
    Trail, N-Queens and Mini Sudoku with real drags and taps, and screenshot renders of every screen and
    board;
-4. builds the release APK (R8-minified) and runs lint, printing any findings in the log;
+4. builds the release APK (R8-minified), and the upload-key-signed App Bundle for Google Play when the
+   upload key secrets are set; runs lint, printing any findings in the log;
 5. installs that release APK on Android 10 and Android 15 emulators and drives the real UI
    (`scripts/device/smoke.sh`): every screen, every game at career level 1 and at free-play Insane,
    swipes on a 2048 board, a shared puzzle code, an unfinished game surviving a process kill, the dark
    theme, and rotation mid-game. It records start-up time, generation times, memory and frame stats,
    and fails on any crash, ANR or missing screen. Results and screenshots go to the `ci-device-29` and
    `ci-device-35` branches;
-6. if everything passed, replaces the `latest` release with the new APK and screenshots.
+6. if everything passed, replaces the `latest` release with the new APK, the Play bundle (if built) and
+   screenshots.
 
 For a longer soak test of the generators: `./gradlew :engine:catalog:test -Dmindgrid.scale=50`.
 

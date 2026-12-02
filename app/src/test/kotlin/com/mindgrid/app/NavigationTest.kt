@@ -26,7 +26,7 @@ class NavigationTest {
         waitFor("Today's challenge")
         rule.onNodeWithText("See all").performScrollTo().performClick()
         waitFor("16 games · endless levels")
-        rule.onNodeWithText("Zip").performClick()
+        rule.onNodeWithText("Waypoints").performClick()
         waitFor("Play level 1")
         rule.onNodeWithText("Play level 1").performClick()
         rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag("board")).fetchSemanticsNodes().isNotEmpty() }

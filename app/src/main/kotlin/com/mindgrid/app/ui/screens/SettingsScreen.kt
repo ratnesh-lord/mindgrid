@@ -133,7 +133,7 @@ fun SettingsScreen() {
             SectionTitle("About")
             SoftCard(Modifier.fillMaxWidth()) {
                 Column {
-                    Text("MINDGRID ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall)
+                    Text("Grid Gym ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Every puzzle is generated on your phone from a seed and checked by a solver before you see it, so levels never run out and are never impossible. " +

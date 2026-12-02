@@ -240,10 +240,10 @@ fun ShareCodeDialog(onDismiss: () -> Unit, onPlay: (String, String) -> Unit) {
         title = { Text("Play a shared puzzle") },
         text = {
             Column {
-                OutlinedTextField(value = code, onValueChange = { code = it.uppercase() }, label = { Text("Puzzle code") }, singleLine = true, placeholder = { Text("MG1-ZIP-H-…") })
+                OutlinedTextField(value = code, onValueChange = { code = it.uppercase() }, label = { Text("Puzzle code") }, singleLine = true, placeholder = { Text("GG1-WAY-H-…") })
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    if (code.isBlank()) "Codes look like MG1-DOT-N-3F9A2C." else if (spec == null) "That code isn't valid." else "${GameCatalog.mode(spec.modeId).title} · ${spec.difficulty.label}",
+                    if (code.isBlank()) "Codes look like GG1-DOT-N-3F9A2C." else if (spec == null) "That code isn't valid." else "${GameCatalog.mode(spec.modeId).title} · ${spec.difficulty.label}",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

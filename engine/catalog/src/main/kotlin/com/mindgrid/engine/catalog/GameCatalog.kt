@@ -84,7 +84,7 @@ object GameCatalog {
             ),
         ),
         GameMode(
-            "zip", "ZIP", "Zip", "One path through every number.", Category.PATH, ZipEngine(),
+            "zip", "WAY", "Waypoints", "One path through every waypoint, in order.", Category.PATH, ZipEngine(),
             Tutorial(
                 goal = "Draw one path that starts at 1 and visits the numbers in order, ending on the last number.",
                 rules = listOf(
@@ -193,7 +193,7 @@ object GameCatalog {
             ),
         ),
         GameMode(
-            "patches", "PAT", "Patches", "Divide the grid into rectangles.", Category.NUMBER, PatchesEngine(),
+            "patches", "QLT", "Quilt", "Stitch the grid into rectangular patches.", Category.NUMBER, PatchesEngine(),
             Tutorial(
                 goal = "Divide the whole grid into rectangular patches, one clue in each.",
                 rules = listOf(
@@ -350,9 +350,12 @@ object GameCatalog {
 
     fun shareCode(spec: LevelSpec): String = ShareCode.encode(mode(spec.modeId).code, spec.difficulty, spec.variant, spec.seed)
 
+    /** Mode codes used before Zip and Patches were renamed, so old share codes keep working. */
+    private val RENAMED_CODES = mapOf("ZIP" to "WAY", "PAT" to "QLT")
+
     fun specFromShareCode(code: String): LevelSpec? {
         val decoded = ShareCode.decode(code) ?: return null
-        val mode = byCode(decoded.modeCode) ?: return null
+        val mode = byCode(decoded.modeCode) ?: byCode(RENAMED_CODES[decoded.modeCode] ?: return null) ?: return null
         return LevelSpec(mode.id, decoded.difficulty, decoded.seed, decoded.variant, 0.5)
     }
 }

@@ -6,6 +6,7 @@ import com.mindgrid.engine.core.Progression
 import com.mindgrid.engine.core.Seeds
 import com.mindgrid.engine.core.ShareCode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -109,10 +110,23 @@ class CatalogScaleTest {
     fun seedFunctionsAreStable() {
         // Golden values: changing these would silently change every level, daily and share code.
         assertEquals(Seeds.career("zip", 1), Seeds.career("zip", 1))
-        val code = ShareCode.encode("ZIP", Difficulty.HARD, null, Seeds.career("zip", 1))
+        val code = ShareCode.encode("WAY", Difficulty.HARD, null, Seeds.career("zip", 1))
         assertEquals(code, GameCatalog.shareCode(GameCatalog.careerSpec("zip", 1).copy(difficulty = Difficulty.HARD)))
         assertEquals(GOLDEN_CAREER_ZIP_1, Seeds.career("zip", 1))
         assertEquals(GOLDEN_DAILY_DOT_20000, Seeds.daily("dot_connect", 20_000))
+    }
+
+    @Test
+    fun shareCodesFromBeforeTheRenameStillWork() {
+        val current = GameCatalog.specFromShareCode("GG1-WAY-H-3F9A2C")
+        assertNotNull(current)
+        assertEquals("zip", current!!.modeId)
+        // Old prefix and old mode codes (Zip -> Waypoints, Patches -> Quilt) give the same puzzles.
+        assertEquals(current, GameCatalog.specFromShareCode("MG1-ZIP-H-3F9A2C"))
+        assertEquals(GameCatalog.specFromShareCode("GG1-QLT-E-1ABC"), GameCatalog.specFromShareCode("MG1-PAT-E-1ABC"))
+        assertEquals("patches", GameCatalog.specFromShareCode("MG1-PAT-E-1ABC")!!.modeId)
+        assertTrue(GameCatalog.shareCode(GameCatalog.careerSpec("patches", 3)).startsWith("GG1-QLT-"))
+        assertNull(GameCatalog.specFromShareCode("XX1-WAY-H-3F9A2C"))
     }
 
     @Test

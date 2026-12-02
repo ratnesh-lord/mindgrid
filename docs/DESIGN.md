@@ -1,4 +1,4 @@
-# MINDGRID — Design
+# Grid Gym (formerly MINDGRID) — Design
 
 This document covers the architecture, data models, puzzle-generation algorithms, navigation and roadmap.
 It describes the code as it is in this repository.
@@ -121,14 +121,14 @@ codes, duplicate avoidance, and that difficulty ratings rise with the tiers.
 | Mode | Construction | Guarantee | Difficulty rating |
 |---|---|---|---|
 | **Dot Connect** | Random Hamiltonian path over the board (snake + *backbite* moves) cut into segments of ≥3 cells; each segment is one colour; on Hard+ a few short segments become blocked cells | A full-coverage solution exists by construction | Board size, colours, path length, bends, detour factor, obstacles |
-| **Zip** | Random Hamiltonian path (also on irregular shapes, via Warnsdorff search); numbers along it; walls only on edges the path doesn't use | Fill boards: exact solver (connectivity and dead-end pruning) proves uniqueness; ambiguity is repaired with walls/extra numbers | Solver work, size, clue sparsity, walls |
+| **Waypoints** (`zip`) | Random Hamiltonian path (also on irregular shapes, via Warnsdorff search); numbers along it; walls only on edges the path doesn't use | Fill boards: exact solver (connectivity and dead-end pruning) proves uniqueness; ambiguity is repaired with walls/extra numbers | Solver work, size, clue sparsity, walls |
 | **Number Trail** | Hamiltonian king-move path (backbite on the 8-neighbour graph); odd/even trails take a prefix and scatter the other parity as distractors | Trail exists by construction; hidden-number boards are made unique with a Hidato solver | Trail length and variation (hidden boards add solver work) |
 | **One Line** | Random walk on a dot lattice (no crossing diagonals) whose edges become the figure; some edges doubled or one-way | The walk itself is a valid stroke (Euler trail) | Lines, average degree, doubles, one-way edges |
 | **Maze Logic** | Recursive backtracker with light braiding; exit = farthest cell; doors on the solution route, each key in a dead end reachable before its door | BFS over (cell, keys) state proves the route | Size, route length, dead ends, keys, fog |
 | **Mini / Classic Sudoku** | Random full grid, then clue removal in random (symmetric) order | Every removal keeps exactly one solution (bitmask solver); lower tiers also require solvability with allowed techniques | Hardest human technique needed (singles → locked candidates → pairs → triples → X-Wing → XY-Wing → trial) |
 | **Number Path** | Random self-avoiding path; target = its sum; blocked cells and stars added off/on the path | Path exists by construction; boards with too many alternative routes are re-rolled | Path length, solver work, number of alternative routes |
 | **2048** | Seeded spawns indexed by move number | A beam-search bot that sees the seeded spawns must reach the goal before the level is used (otherwise the goal is lowered) | Target tile, blocked cells, undo limit |
-| **Patches** | Random rectangle partition (and holes on Hard+); clue = area + shape icon; information removed clue by clue | Exact-cover solver keeps exactly one solution after each removal | Solver work, candidates per clue, hidden sizes, any-shape clues |
+| **Quilt** (`patches`) | Random rectangle partition (and holes on Hard+); clue = area + shape icon; information removed clue by clue | Exact-cover solver keeps exactly one solution after each removal | Solver work, candidates per clue, hidden sizes, any-shape clues |
 | **N-Queens** | Classic: random solution, then restricted squares/pre-placed queens until unique (minimised on harder tiers). Regions: regions grown from a no-touch placement, repaired by greedy cell reassignment until unique | Exact bitmask solvers; open boards accept any valid arrangement | Solver work, constraint density, number of probing deductions |
 | **Light Up** | Symmetric black cells; greedy bulbs (a bulb on an unlit cell never sees another); all numbers shown, then removed | Exact solver with propagation; alternative solutions removed by turning one of their bulbs into a numbered black cell | Solver work and share of hidden numbers |
 | **Nonogram** | Procedural pixel art (mirrored creatures, emblems, landscapes, blobs) smoothed by a cellular automaton | Line solver must fully solve the picture (Master+ may need branching but must still be unique) | Size, clue count, deep-logic share |

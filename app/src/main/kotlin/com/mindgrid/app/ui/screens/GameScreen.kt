@@ -152,7 +152,7 @@ fun GameScreen(request: PlayRequest) {
     val share: () -> Unit = {
         val code = ui.generated?.shareCode
         if (code != null) {
-            val text = "Can you solve this MINDGRID puzzle? ${vm.mode.title} · ${ui.generated?.spec?.difficulty?.label}\nCode: $code"
+            val text = "Can you solve this Grid Gym puzzle? ${vm.mode.title} · ${ui.generated?.spec?.difficulty?.label}\nCode: $code"
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, text)

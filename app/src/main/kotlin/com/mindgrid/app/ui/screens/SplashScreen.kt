@@ -32,7 +32,7 @@ import com.mindgrid.app.ui.theme.pieceColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The logo traces an "M" across a 3×3 grid of dots, like a Dot Connect stroke. */
+/** The logo traces a "G" through all nine dots of a 3×3 grid, like a solved Waypoints puzzle. */
 @Composable
 fun SplashScreen() {
     val nav = LocalNavigator.current
@@ -49,7 +49,7 @@ fun SplashScreen() {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer { alpha = fade.value }) {
             Canvas(Modifier.size(140.dp)) {
                 val s = size.width
-                val pts = listOf(Offset(0.2f, 0.8f), Offset(0.2f, 0.2f), Offset(0.5f, 0.5f), Offset(0.8f, 0.2f), Offset(0.8f, 0.8f)).map { Offset(it.x * s, it.y * s) }
+                val pts = listOf(Offset(0.8f, 0.2f), Offset(0.2f, 0.2f), Offset(0.2f, 0.8f), Offset(0.8f, 0.8f), Offset(0.8f, 0.5f), Offset(0.5f, 0.5f)).map { Offset(it.x * s, it.y * s) }
                 for (r in 0..2) for (c in 0..2) drawCircle(palette.muted.copy(alpha = 0.3f), s * 0.025f, Offset((0.2f + 0.3f * c) * s, (0.2f + 0.3f * r) * s))
                 val path = Path().apply {
                     moveTo(pts[0].x, pts[0].y)
@@ -60,11 +60,11 @@ fun SplashScreen() {
                 measure.getSegment(0f, measure.length * draw.value, partial, true)
                 drawPath(partial, palette.accent, style = Stroke(s * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 drawCircle(pieceColor(5), s * 0.06f, pts[0])
-                if (draw.value > 0.45f) drawCircle(pieceColor(3), s * 0.05f, pts[2])
-                if (draw.value > 0.98f) drawCircle(pieceColor(7), s * 0.06f, pts[4])
+                if (draw.value > 0.5f) drawCircle(pieceColor(3), s * 0.05f, pts[2])
+                if (draw.value > 0.98f) drawCircle(pieceColor(7), s * 0.06f, pts[5])
             }
             Spacer(Modifier.height(18.dp))
-            Text("MINDGRID", style = MaterialTheme.typography.displaySmall)
+            Text("GRID GYM", style = MaterialTheme.typography.displaySmall)
             Text("Train your brain", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

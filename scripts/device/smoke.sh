@@ -107,7 +107,7 @@ if ui tap "text:All dailies" --scroll 3 --timeout 20; then sleep 1.5; shot scree
 # ---- Shared puzzle code ----
 if ui tap "text:Play a shared puzzle" --scroll 4 --timeout 20; then
   ui tap class:android.widget.EditText --timeout 5
-  adb shell input text "MG1-DOT-N-3F9A2C"
+  adb shell input text "GG1-DOT-N-3F9A2C"
   sleep 1
   shot share-dialog
   if ui tap "text:Play" --timeout 10; then open_board shared-puzzle; back; else fail "share dialog: Play button not found"; fi
