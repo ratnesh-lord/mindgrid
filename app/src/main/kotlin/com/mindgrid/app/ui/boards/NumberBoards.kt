@@ -205,9 +205,10 @@ fun SudokuBoard(p: SudokuPuzzle, s: SudokuState, ctx: BoardContext, modifier: Mo
     BoxWithConstraints(modifier.fillMaxSize()) {
         if (maxWidth > maxHeight * 1.25f) {
             // Landscape and wide screens: the grid fills the height, the keypad sits beside it.
+            val keypadWidth = minOf(maxWidth * 0.42f, 320.dp)
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 BoardFrame(n.toFloat(), n.toFloat(), Modifier.weight(1f).fillMaxHeight()) { m -> grid(m) }
-                Column(Modifier.width(minOf(maxWidth * 0.42f, 320.dp)).padding(end = 12.dp), verticalArrangement = Arrangement.Center) {
+                Column(Modifier.width(keypadWidth).padding(end = 12.dp), verticalArrangement = Arrangement.Center) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { notesAndErase() }
                     Spacer(Modifier.height(8.dp))
                     keypad(if (n == 4) 2 else 3, 1.4f)
