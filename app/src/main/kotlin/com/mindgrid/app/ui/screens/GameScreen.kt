@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -558,13 +559,17 @@ private fun FinishOverlay(
                         Button(onClick = onExit, modifier = Modifier.fillMaxWidth()) { Text("Done") }
                     }
                     Spacer(Modifier.height(8.dp))
+                    // Narrow padding so three buttons fit side by side without the labels wrapping.
+                    val padding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onExit, modifier = Modifier.weight(1f)) { Text("Back") }
-                        if (info.solved) OutlinedButton(onClick = onRetry, modifier = Modifier.weight(1f)) { Text("Replay") }
-                        FilledTonalButton(onClick = onShare, modifier = Modifier.weight(1f).testTag("share-result")) {
+                        OutlinedButton(onClick = onExit, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Back", maxLines = 1, softWrap = false) }
+                        if (info.solved) {
+                            OutlinedButton(onClick = onRetry, modifier = Modifier.weight(1f), contentPadding = padding) { Text("Replay", maxLines = 1, softWrap = false) }
+                        }
+                        FilledTonalButton(onClick = onShare, modifier = Modifier.weight(1f).testTag("share-result"), contentPadding = padding) {
                             Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Share")
+                            Spacer(Modifier.width(6.dp))
+                            Text("Share", maxLines = 1, softWrap = false)
                         }
                     }
                     Spacer(Modifier.height(4.dp))

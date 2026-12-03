@@ -62,7 +62,7 @@ object ResultShare {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "share: no picture, sharing the text only", e)
+            Log.w(TAG, "share: no picture (${e.javaClass.simpleName}: ${e.message}), sharing the text only", e)
             null
         }
     }

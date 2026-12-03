@@ -103,7 +103,9 @@ fun SudokuBoard(p: SudokuPuzzle, s: SudokuState, ctx: BoardContext, modifier: Mo
             },
         ) {
             val cw = size.width / n
-            val sel = selected
+            // No selection on a finished (or paused) board: it isn't part of the solution, and the share
+            // picture shows this board.
+            val sel = if (c.enabled) selected else -1
             val selValue = if (sel >= 0) SudokuRules.valueAt(p, s, sel) else 0
             for (i in 0 until n * n) {
                 val r = i / n
