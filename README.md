@@ -43,7 +43,8 @@ Insane, then Insane forever) plus free play at any difficulty. Each game also ha
 statistics and a tutorial. On top of that there are 3 featured dailies, a weekly challenge, XP and
 player levels, 31 achievements, personal bests, colour themes unlocked by level, dark/light mode,
 haptics, synthesised sound effects, hints that explain their reasoning (two per puzzle), undo/redo, pause,
-autosave, a read-only review of the finished board, and shareable puzzle codes.
+autosave, a read-only review of the finished board, and shareable puzzle codes. Share on the results
+card sends a picture of the board with the result and the code.
 
 ### Rule notes
 
@@ -123,8 +124,9 @@ attaches `grid-gym-play.aab` to the `latest` release. Never commit the keystore.
    upload key secrets are set; runs lint, printing any findings in the log;
 5. installs that release APK on Android 10 and Android 15 emulators and drives the real UI
    (`scripts/device/smoke.sh`): every screen, every game at career level 1 and at free-play Insane,
-   swipes on a 2048 board, a shared puzzle code, an unfinished game surviving a process kill, the dark
-   theme, and rotation mid-game. It records start-up time, generation times, memory and frame stats,
+   swipes on a 2048 board, a shared puzzle code, solving a Mini Sudoku and sharing the result picture,
+   an unfinished game surviving a process kill, the dark theme, and rotation mid-game. It records
+   start-up time, generation times, memory and frame stats,
    and fails on any crash, ANR or missing screen. Results and screenshots go to the `ci-device-29` and
    `ci-device-35` branches;
 6. if everything passed, replaces the `latest` release with the new APK, the Play bundle (if built) and

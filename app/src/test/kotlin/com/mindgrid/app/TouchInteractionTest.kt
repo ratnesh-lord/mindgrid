@@ -1,32 +1,42 @@
 package com.mindgrid.app
 
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.core.content.IntentCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mindgrid.app.game.CareerPlay
 import com.mindgrid.app.ui.screens.GameScreen
+import com.mindgrid.app.ui.share.ShareCardRenderer
 import com.mindgrid.engine.catalog.GameCatalog
 import com.mindgrid.engine.dotconnect.DotPuzzle
 import com.mindgrid.engine.numbertrail.TrailPuzzle
 import com.mindgrid.engine.queens.QueensPuzzle
 import com.mindgrid.engine.sudoku.SudokuPuzzle
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Drives real boards with touch input: drags along paths, taps cells and keypad buttons, and checks that
@@ -81,6 +91,35 @@ class TouchInteractionTest {
         // The results come back on request.
         rule.onNodeWithTag("review-results").performClick()
         rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("view-board")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun shareSendsAPictureOfTheFinishedBoard() {
+        solveDotConnect()
+        awaitWin()
+        rule.onNodeWithTag("share-result").performScrollTo().performClick()
+        var started: Intent? = null
+        rule.waitUntil(20_000) {
+            started = shadowOf(rule.activity).nextStartedActivity
+            started != null
+        }
+        val chooser = started!!
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        val send = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)!!
+        // The text carries the code so it can be copied; the picture shows the board, result and code.
+        val code = GameCatalog.shareCode(GameCatalog.careerSpec("dot_connect", 1))
+        assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains(code))
+        assertEquals("image/png", send.type)
+        val uri = IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java)!!
+        assertEquals("${rule.activity.packageName}.fileprovider", uri.authority)
+        val file = File(File(rule.activity.cacheDir, "shared"), uri.lastPathSegment!!)
+        val picture = BitmapFactory.decodeFile(file.path)
+        assertEquals(ShareCardRenderer.WIDTH, picture.width)
+        assertTrue(picture.height > picture.width)
+        // Kept with the screenshots for a visual check.
+        val out = File(System.getProperty("user.dir"), "build/screenshots").apply { mkdirs() }
+        file.copyTo(File(out, "share_flow_dot_connect.png"), overwrite = true)
     }
 
     private fun solveDotConnect() {

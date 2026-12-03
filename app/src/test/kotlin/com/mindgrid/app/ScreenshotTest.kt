@@ -2,34 +2,39 @@ package com.mindgrid.app
 
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.captureToImage
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mindgrid.app.game.CareerPlay
+import com.mindgrid.app.ui.screens.GameScreen
 import com.mindgrid.app.ui.screens.HomeScreen
 import com.mindgrid.app.ui.screens.LibraryScreen
 import com.mindgrid.app.ui.screens.ModeScreen
-import com.mindgrid.app.ui.screens.GameScreen
 import com.mindgrid.app.ui.screens.SplashScreen
+import com.mindgrid.app.ui.share.ShareCard
+import com.mindgrid.app.ui.share.ShareCardRenderer
+import com.mindgrid.app.ui.share.ShareColors
+import com.mindgrid.app.ui.share.shareColors
 import com.mindgrid.engine.catalog.GameCatalog
+import java.io.File
+import java.io.FileOutputStream
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 
 /**
  * Renders the main screens and every game board on a phone-sized display and writes PNGs to
@@ -98,12 +103,15 @@ class ScreenshotTest {
         // A mid-career level shows each game's typical mechanics; every fourth board uses the dark theme.
         val container = TestEnv.container()
         val index = mutableIntStateOf(0)
+        var colors: ShareColors? = null
+        fun level(modeId: String) = if (modeId == "game_2048") 3 else 45
         rule.setContent {
             val i = index.intValue
             val mode = GameCatalog.modes[i]
             TestHost(container, dark = i % 4 == 3) {
+                colors = shareColors()
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    key(mode.id) { GameScreen(CareerPlay(mode.id, if (mode.id == "game_2048") 3 else 45)) }
+                    key(mode.id) { GameScreen(CareerPlay(mode.id, level(mode.id))) }
                 }
             }
         }
@@ -114,6 +122,22 @@ class ScreenshotTest {
             settle()
             val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
             FileOutputStream(File(out, "board_%02d_%s.png".format(i + 1, mode.id))).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+            // The share picture for this board, with made-up results (every fifth one a loss).
+            val spec = GameCatalog.careerSpec(mode.id, level(mode.id))
+            val solved = i % 5 != 4
+            val card = ShareCard(
+                mode = mode.title,
+                subtitle = "Level ${level(mode.id)} · ${spec.difficulty.label}",
+                solved = solved,
+                stars = if (solved) 3 - i % 3 else 0,
+                headline = if (solved) "Solved in 2:41" else "Out of time",
+                stats = if (solved) "37 moves  ·  1 hint  ·  0 mistakes" else "3:00  ·  52 moves  ·  2 hints  ·  3 mistakes",
+                code = GameCatalog.shareCode(spec),
+            )
+            val board = rule.onNodeWithTag("board").captureToImage().asAndroidBitmap()
+            val picture = ShareCardRenderer.render(rule.activity, card, colors!!, board, rule.activity.resources.displayMetrics.density)
+            FileOutputStream(File(out, "share_%02d_%s.png".format(i + 1, mode.id))).use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 }

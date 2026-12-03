@@ -10,13 +10,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
@@ -68,6 +72,23 @@ class BoardContext(
 }
 
 /**
+ * Set by the game screen. The board records what it draws into this layer, so Share can turn the board
+ * into a picture.
+ */
+val LocalBoardRecorder = staticCompositionLocalOf<GraphicsLayer?> { null }
+
+/** Draws as usual while also recording the drawing into [layer], if there is one. */
+fun Modifier.recordInto(layer: GraphicsLayer?): Modifier =
+    if (layer == null) {
+        this
+    } else {
+        drawWithContent {
+            layer.record { this@drawWithContent.drawContent() }
+            drawLayer(layer)
+        }
+    }
+
+/**
  * Lays out a board with the given cell aspect inside the available space, on a rounded card. [content]
  * receives the modifier sized to the board.
  */
@@ -81,6 +102,7 @@ fun BoardFrame(
     content: @Composable (Modifier) -> Unit,
 ) {
     val palette = LocalBoardPalette.current
+    val recorder = LocalBoardRecorder.current
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
         val availW = with(density) { (maxWidth - padding * 2).toPx() }
@@ -96,9 +118,9 @@ fun BoardFrame(
                     .clip(shape)
                     .background(palette.board),
                 contentAlignment = Alignment.Center,
-            ) { content(Modifier.size(w, h).testTag("board")) }
+            ) { content(Modifier.size(w, h).testTag("board").recordInto(recorder)) }
         } else {
-            content(Modifier.size(w, h).testTag("board"))
+            content(Modifier.size(w, h).testTag("board").recordInto(recorder))
         }
     }
 }

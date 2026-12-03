@@ -13,6 +13,7 @@ Commands:
                                               wait until visible; taps --dismiss whenever it shows up
   exists <selector>                           exit 0 if visible right now
   swipe <selector> <left|right|up|down>       swipe inside the element's bounds
+  keypad <selector> <n> <cell:digit>...        tap each cell of an n x n board, then key digit-<digit>
 Exit status 0 on success, 1 when the element was not found in time.
 """
 import re
@@ -185,6 +186,26 @@ def cmd_swipe(selector, direction):
     return 0
 
 
+def cmd_keypad(selector, n, moves):
+    """Fills an n x n keypad puzzle: for each CELL:DIGIT, taps the cell inside the board, then digit-DIGIT."""
+    nodes = dump()
+    board = find(selector, nodes)
+    if not board:
+        return 1
+    x1, y1, x2, y2 = bounds(board)
+    cw, ch = (x2 - x1) / n, (y2 - y1) / n
+    for move in moves:
+        cell, digit = (int(v) for v in move.split(":"))
+        key = find(f"id:digit-{digit}", nodes)
+        if not key:
+            return 1
+        adb("shell", "input", "tap", str(int(x1 + (cell % n + 0.5) * cw)), str(int(y1 + (cell // n + 0.5) * ch)))
+        time.sleep(0.4)
+        tap_node(key)
+        time.sleep(0.5)
+    return 0
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -203,6 +224,8 @@ def main(argv):
         return 0 if find(selector, dump()) else 1
     if command == "swipe":
         return cmd_swipe(selector, opts[0])
+    if command == "keypad":
+        return cmd_keypad(selector, int(opts[0]), opts[1:])
     print(__doc__)
     return 2
 

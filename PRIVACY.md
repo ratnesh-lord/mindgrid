@@ -1,6 +1,6 @@
 # Grid Gym privacy policy
 
-Effective 2 December 2026. This policy covers the Android app **Grid Gym** (formerly MINDGRID),
+Effective 3 December 2026. This policy covers the Android app **Grid Gym** (formerly MINDGRID),
 published on Google Play by the owner of the GitHub account
 [ratnesh-lord](https://github.com/ratnesh-lord).
 
@@ -8,7 +8,8 @@ published on Google Play by the owner of the GitHub account
 
 Grid Gym doesn't sell or share any personal data. It has no accounts, no ads, no analytics and no
 tracking, and the game itself never uses the internet. The only data that leaves your phone is what
-Google Play needs to process the optional purchase (see *Purchases*).
+Google Play needs to process the optional purchase (see *Purchases*) and anything you choose to share
+(see *Sharing*).
 
 ## What stays on your phone
 
@@ -31,6 +32,14 @@ Grid Gym offers one optional, one-time purchase, **Grid Gym Plus** (cosmetic col
 processes the payment. The app only receives Google Play's confirmation that you own the upgrade, which
 it keeps on your device to unlock the themes. The developer never sees your payment details. Google
 handles purchase data under the [Google Privacy Policy](https://policies.google.com/privacy).
+
+## Sharing
+
+When you tap **Share** on a result, the app makes a picture of the board with your result (time, moves,
+hints and mistakes) and the puzzle's code. It hands the picture and a short message to the app you pick
+in Android's share sheet. Nothing is sent unless you pick an app, and that app's own privacy policy covers
+what it does with them. The picture stays in the app's temporary storage on your phone until the app or
+Android clears it.
 
 ## Permissions
 

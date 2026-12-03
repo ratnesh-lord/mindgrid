@@ -1,6 +1,5 @@
 package com.mindgrid.app.ui.screens
 
-import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -60,10 +59,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,6 +74,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -95,6 +97,7 @@ import com.mindgrid.app.ui.LocalContainer
 import com.mindgrid.app.ui.LocalNavigator
 import com.mindgrid.app.ui.LocalSettings
 import com.mindgrid.app.ui.boards.BoardContext
+import com.mindgrid.app.ui.boards.LocalBoardRecorder
 import com.mindgrid.app.ui.boards.PuzzleBoard
 import com.mindgrid.app.ui.components.LinearMeter
 import com.mindgrid.app.ui.components.Pill
@@ -102,6 +105,10 @@ import com.mindgrid.app.ui.components.SoftCard
 import com.mindgrid.app.ui.components.TierBadge
 import com.mindgrid.app.ui.components.formatTime
 import com.mindgrid.app.ui.nav.Screen
+import com.mindgrid.app.ui.share.ResultShare
+import com.mindgrid.app.ui.share.resultCard
+import com.mindgrid.app.ui.share.shareColors
+import com.mindgrid.app.ui.share.shareText
 import com.mindgrid.app.ui.theme.LocalBoardPalette
 import com.mindgrid.app.ui.theme.Numeric
 import com.mindgrid.app.ui.theme.pieceColor
@@ -111,6 +118,7 @@ import com.mindgrid.engine.queens.QueensPuzzle
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun GameScreen(request: PlayRequest) {
@@ -149,15 +157,23 @@ fun GameScreen(request: PlayRequest) {
         }
     }
 
-    val share: () -> Unit = {
-        val code = ui.generated?.shareCode
-        if (code != null) {
-            val text = "Can you solve this Grid Gym puzzle? ${vm.mode.title} · ${ui.generated?.spec?.difficulty?.label}\nCode: $code"
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
+    // The board records what it draws, so Share can send a picture of the finished board.
+    val boardRecording = rememberGraphicsLayer()
+    val pictureColors = shareColors()
+    val scope = rememberCoroutineScope()
+    var sharing by remember { mutableStateOf(false) }
+    val share: () -> Unit = share@{
+        val info = finish ?: return@share
+        if (sharing) return@share
+        sharing = true
+        val card = resultCard(vm.mode.title, ui.subtitle, info)
+        val text = shareText(vm.mode.title, ui.subtitle, info)
+        scope.launch {
+            try {
+                ResultShare.share(context, boardRecording, card, pictureColors, text)
+            } finally {
+                sharing = false
             }
-            context.startActivity(Intent.createChooser(intent, "Share puzzle"))
         }
     }
 
@@ -171,7 +187,9 @@ fun GameScreen(request: PlayRequest) {
                     val boardPane: @Composable (Modifier) -> Unit = { m ->
                         Box(m) {
                             val ctx = BoardContext(vm, settings, ui.toast, enabled = finish == null && !ui.paused && !ui.showTutorial, play = play)
-                            PuzzleBoard(ui, ctx, Modifier.fillMaxSize())
+                            CompositionLocalProvider(LocalBoardRecorder provides boardRecording) {
+                                PuzzleBoard(ui, ctx, Modifier.fillMaxSize())
+                            }
                             if (ui.paused) PausedOverlay(onResume = { vm.setPaused(false) })
                         }
                     }
@@ -543,7 +561,7 @@ private fun FinishOverlay(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onExit, modifier = Modifier.weight(1f)) { Text("Back") }
                         if (info.solved) OutlinedButton(onClick = onRetry, modifier = Modifier.weight(1f)) { Text("Replay") }
-                        FilledTonalButton(onClick = onShare, modifier = Modifier.weight(1f)) {
+                        FilledTonalButton(onClick = onShare, modifier = Modifier.weight(1f).testTag("share-result")) {
                             Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Share")

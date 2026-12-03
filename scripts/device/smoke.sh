@@ -6,6 +6,7 @@
 #   - opens every game mode twice: career level 1 and a free-play Insane puzzle,
 #   - swipes on a 2048 board,
 #   - plays a shared-puzzle code,
+#   - solves a 4x4 Mini Sudoku from a code and shares the result picture,
 #   - checks that an unfinished game survives a process kill,
 #   - switches to the dark theme, rotates in the middle of a game, and checks landscape layouts,
 # then records start-up time, generation timings, memory and frame statistics, and fails on any
@@ -117,6 +118,39 @@ if ui tap "text:Play a shared puzzle" --scroll 4 --timeout 20; then
 else
   fail "home: shared-puzzle card not found"
 fi
+# ---- Result picture ----
+# GG1-SDM-B-SHARE always makes the same 4x4 Mini Sudoku. Its answers (cell:digit, cells numbered row by
+# row from 0) were worked out with the puzzle engine.
+SUDOKU_ANSWERS="0:4 2:1 6:2 8:3 10:4 12:2 14:3 15:1"
+if ui tap "text:Play a shared puzzle" --scroll 4 --timeout 20; then
+  ui tap class:android.widget.EditText --timeout 5
+  adb shell input text "GG1-SDM-B-SHARE"
+  sleep 1
+  if ui tap "text:Play" --timeout 10 && open_board share-sudoku; then
+    # shellcheck disable=SC2086
+    ui keypad id:board 4 $SUDOKU_ANSWERS || fail "share: could not enter the Sudoku answers"
+    if ui wait id:share-result --timeout 20; then
+      sleep 2
+      shot share-results
+      ui tap id:share-result --timeout 10
+      sleep 5
+      shot share-sheet
+      top=$(adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -E "topResumedActivity|mResumedActivity")
+      case "$top" in
+        *Chooser*) log "share sheet: open" ;;
+        *) fail "share: the share sheet did not open ($top)" ;;
+      esac
+      picture=$(grep -E " MindGrid *: share: picture" "$OUT/logcat.txt" | tail -1 | sed -E 's/.* MindGrid *: //')
+      if [ -n "$picture" ]; then log "$picture"; else fail "share: no result picture was made"; fi
+      back # close the share sheet
+      back # leave the results
+    else
+      fail "share: the results card did not appear after solving"
+    fi
+  fi
+else
+  fail "home: shared-puzzle card not found (result picture)"
+fi
 # Restart the app: unfinished games must still be offered for resuming afterwards.
 adb shell am force-stop "$PKG"
 sleep 1
@@ -192,7 +226,7 @@ kill "$LOGCAT_PID" 2> /dev/null
 adb logcat -d -b crash > "$OUT/crash.txt" 2>&1 || true
 if grep -q "$PKG" "$OUT/crash.txt"; then fail "the crash log mentions $PKG"; fi
 if grep -q "ANR in $PKG" "$OUT/logcat.txt"; then fail "ANR in $PKG"; fi
-grep -E " MindGrid *: " "$OUT/logcat.txt" | sed -E 's/.* MindGrid *: //' > "$OUT/timings.txt"
+grep -E " MindGrid *: " "$OUT/logcat.txt" | grep -v " share: " | sed -E 's/.* MindGrid *: //' > "$OUT/timings.txt"
 log "== generation timings"
 tee -a "$SUMMARY" < "$OUT/timings.txt"
 resumed=$(grep -c "source=resumed" "$OUT/timings.txt")

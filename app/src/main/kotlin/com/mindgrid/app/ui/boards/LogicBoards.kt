@@ -567,7 +567,7 @@ fun PatternBoard(p: PatternPuzzle, s: PatternState, ctx: BoardContext, modifier:
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 // Wraps onto a second line when long terms don't fit the width.
                 FlowRow(
-                    Modifier.testTag("board"),
+                    Modifier.testTag("board").recordInto(LocalBoardRecorder.current),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
