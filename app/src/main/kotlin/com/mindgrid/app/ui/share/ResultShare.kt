@@ -17,6 +17,7 @@ import java.io.FileOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Share from the results card: a picture of the board with the result and the puzzle code, plus the same
@@ -46,7 +47,8 @@ object ResultShare {
     private suspend fun makePicture(context: Context, board: GraphicsLayer, card: ShareCard, colors: ShareColors): Uri? {
         val started = SystemClock.elapsedRealtime()
         return try {
-            val shot = board.toImageBitmap().asAndroidBitmap()
+            // Normally takes a few milliseconds; never keep the player waiting on it.
+            val shot = (withTimeoutOrNull(5_000) { board.toImageBitmap() } ?: error("the board picture timed out")).asAndroidBitmap()
             withContext(Dispatchers.Default) {
                 // Hardware bitmaps can't be drawn into a software canvas.
                 val readable = (if (shot.config == Bitmap.Config.HARDWARE) shot.copy(Bitmap.Config.ARGB_8888, false) else shot)

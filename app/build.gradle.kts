@@ -155,8 +155,15 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
-// Print each unit test's result in the CI log.
+// Print each unit test's result in the CI log, the full error of a failure, and the app's own log lines
+// (tag MindGrid), which usually say what went wrong.
 tasks.withType<Test>().configureEach {
     maxHeapSize = "3g"
-    testLogging { events("passed", "skipped", "failed") }
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    addTestOutputListener { _, event ->
+        if (event.message.contains("MindGrid")) logger.lifecycle(event.message.trimEnd())
+    }
 }
