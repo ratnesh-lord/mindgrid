@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -99,6 +101,8 @@ class TouchInteractionTest {
     fun shareSendsAPictureOfTheFinishedBoard() {
         solveDotConnect()
         awaitWin()
+        // Robolectric draws the window only when asked to; draw it once so the board's drawing is recorded.
+        rule.onRoot().captureToImage()
         rule.onNodeWithTag("share-result").performScrollTo().performClick()
         var started: Intent? = null
         rule.waitUntil(20_000) {
@@ -111,8 +115,8 @@ class TouchInteractionTest {
         // The text carries the code so it can be copied; the picture shows the board, result and code.
         val code = GameCatalog.shareCode(GameCatalog.careerSpec("dot_connect", 1))
         assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains(code))
-        // Snapshots of the board's graphics layer need a real device's renderer; the emulator test checks
-        // the picture there. The app's log lines in the test output say why if it's missing here.
+        // Robolectric may not be able to snapshot the board's graphics layer; the emulator test checks the
+        // picture on real Android. The app's log line in the test output says why it's missing here.
         assumeTrue("no board picture under Robolectric", send.type == "image/png")
         val uri = IntentCompat.getParcelableExtra(send, Intent.EXTRA_STREAM, Uri::class.java)!!
         assertEquals("${rule.activity.packageName}.fileprovider", uri.authority)
