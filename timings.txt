@@ -1,0 +1,56 @@
+load mode=dot_connect tier=BEGINNER variant=null source=generated ms=3
+prefetch mode=dot_connect tier=BEGINNER ms=1
+load mode=dot_connect tier=INSANE variant=classic source=generated ms=22
+load mode=zip tier=BEGINNER variant=null source=generated ms=2
+prefetch mode=zip tier=BEGINNER ms=0
+load mode=zip tier=INSANE variant=null source=generated ms=715
+load mode=number_trail tier=BEGINNER variant=null source=generated ms=5
+prefetch mode=number_trail tier=BEGINNER ms=0
+load mode=number_trail tier=INSANE variant=null source=generated ms=2
+load mode=one_line tier=BEGINNER variant=null source=generated ms=2
+prefetch mode=one_line tier=BEGINNER ms=1
+load mode=one_line tier=INSANE variant=classic source=generated ms=24
+load mode=maze tier=BEGINNER variant=null source=generated ms=14
+prefetch mode=maze tier=BEGINNER ms=5
+load mode=maze tier=INSANE variant=classic source=generated ms=32
+load mode=mini_sudoku tier=BEGINNER variant=null source=generated ms=17
+prefetch mode=mini_sudoku tier=BEGINNER ms=1
+load mode=mini_sudoku tier=INSANE variant=auto source=generated ms=197
+load mode=classic_sudoku tier=BEGINNER variant=null source=generated ms=65
+prefetch mode=classic_sudoku tier=BEGINNER ms=1
+load mode=classic_sudoku tier=INSANE variant=standard source=generated ms=64
+load mode=number_path tier=BEGINNER variant=null source=generated ms=0
+prefetch mode=number_path tier=BEGINNER ms=0
+load mode=number_path tier=INSANE variant=classic source=generated ms=282
+load mode=game_2048 tier=BEGINNER variant=null source=generated ms=123
+prefetch mode=game_2048 tier=BEGINNER ms=185
+load mode=game_2048 tier=INSANE variant=goal source=generated ms=784
+load mode=patches tier=BEGINNER variant=null source=generated ms=2
+prefetch mode=patches tier=BEGINNER ms=2
+load mode=patches tier=INSANE variant=classic source=generated ms=88
+load mode=n_queens tier=BEGINNER variant=null source=generated ms=1
+prefetch mode=n_queens tier=BEGINNER ms=1
+load mode=n_queens tier=INSANE variant=null source=generated ms=562
+load mode=light_up tier=BEGINNER variant=null source=generated ms=30
+prefetch mode=light_up tier=BEGINNER ms=1
+load mode=light_up tier=INSANE variant=classic source=generated ms=67
+load mode=nonogram tier=BEGINNER variant=null source=generated ms=1
+prefetch mode=nonogram tier=BEGINNER ms=0
+load mode=nonogram tier=INSANE variant=classic source=generated ms=48
+load mode=memory_grid tier=BEGINNER variant=null source=generated ms=0
+prefetch mode=memory_grid tier=BEGINNER ms=0
+load mode=memory_grid tier=INSANE variant=null source=generated ms=2
+load mode=pattern_logic tier=BEGINNER variant=null source=generated ms=4
+prefetch mode=pattern_logic tier=BEGINNER ms=1
+load mode=pattern_logic tier=INSANE variant=null source=generated ms=4
+load mode=color_sort tier=BEGINNER variant=null source=generated ms=1
+prefetch mode=color_sort tier=BEGINNER ms=4
+load mode=color_sort tier=INSANE variant=classic source=generated ms=6
+load mode=dot_connect tier=NORMAL variant=null source=generated ms=100
+load mode=mini_sudoku tier=BEGINNER variant=null source=generated ms=97
+load mode=dot_connect tier=NORMAL variant=null source=resumed ms=115
+load mode=dot_connect tier=NORMAL variant=null source=resumed ms=139
+load mode=n_queens tier=BEGINNER variant=null source=resumed ms=9
+prefetch mode=n_queens tier=BEGINNER ms=0
+load mode=classic_sudoku tier=BEGINNER variant=null source=resumed ms=29
+prefetch mode=classic_sudoku tier=BEGINNER ms=68
