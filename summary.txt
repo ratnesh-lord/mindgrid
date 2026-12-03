@@ -1,0 +1,91 @@
+device: sdk_gphone64_x86_64, Android 15 (API 35), Physical size: 1080x2400
+apk: app-release.apk, 3993849 bytes
+cold start: 2836 ms (am start -W TotalTime, includes the splash)
+== dot_connect
+== zip
+== number_trail
+== one_line
+== maze
+== mini_sudoku
+== classic_sudoku
+== number_path
+== game_2048
+== patches
+== n_queens
+== light_up
+== nonogram
+== memory_grid
+== pattern_logic
+== color_sort
+share sheet: open
+share: picture 1080x1830, 108 KB in 348 ms
+== autosave across a process kill
+== dark theme, rotation, landscape
+== resources
+  TOTAL    49031    31128     6556      584   158200    43282    30905     8198
+  TOTAL PSS:    49031            TOTAL RSS:   158200       TOTAL SWAP PSS:      584
+  Total frames rendered: 190
+  Janky frames: 174 (91.58%)
+  Janky frames (legacy): 170 (89.47%)
+  50th percentile: 61ms
+  90th percentile: 150ms
+  95th percentile: 250ms
+== generation timings
+load mode=dot_connect tier=BEGINNER variant=null source=generated ms=4
+prefetch mode=dot_connect tier=BEGINNER ms=1
+load mode=dot_connect tier=INSANE variant=classic source=generated ms=34
+load mode=zip tier=BEGINNER variant=null source=generated ms=21
+prefetch mode=zip tier=BEGINNER ms=0
+load mode=zip tier=INSANE variant=null source=generated ms=70
+load mode=number_trail tier=BEGINNER variant=null source=generated ms=8
+prefetch mode=number_trail tier=BEGINNER ms=0
+load mode=number_trail tier=INSANE variant=null source=generated ms=5
+load mode=one_line tier=BEGINNER variant=null source=generated ms=21
+prefetch mode=one_line tier=BEGINNER ms=0
+load mode=one_line tier=INSANE variant=classic source=generated ms=3
+load mode=maze tier=BEGINNER variant=null source=generated ms=0
+prefetch mode=maze tier=BEGINNER ms=0
+load mode=maze tier=INSANE variant=classic source=generated ms=28
+load mode=mini_sudoku tier=BEGINNER variant=null source=generated ms=1
+prefetch mode=mini_sudoku tier=BEGINNER ms=1
+load mode=mini_sudoku tier=INSANE variant=auto source=generated ms=44
+load mode=classic_sudoku tier=BEGINNER variant=null source=generated ms=5
+prefetch mode=classic_sudoku tier=BEGINNER ms=6
+load mode=classic_sudoku tier=INSANE variant=standard source=generated ms=17
+load mode=number_path tier=BEGINNER variant=null source=generated ms=41
+prefetch mode=number_path tier=BEGINNER ms=1
+load mode=number_path tier=INSANE variant=classic source=generated ms=182
+load mode=game_2048 tier=BEGINNER variant=null source=generated ms=109
+prefetch mode=game_2048 tier=BEGINNER ms=68
+load mode=game_2048 tier=INSANE variant=goal source=generated ms=707
+load mode=patches tier=BEGINNER variant=null source=generated ms=1
+prefetch mode=patches tier=BEGINNER ms=1
+load mode=patches tier=INSANE variant=classic source=generated ms=46
+load mode=n_queens tier=BEGINNER variant=null source=generated ms=1
+prefetch mode=n_queens tier=BEGINNER ms=0
+load mode=n_queens tier=INSANE variant=null source=generated ms=301
+load mode=light_up tier=BEGINNER variant=null source=generated ms=1
+prefetch mode=light_up tier=BEGINNER ms=1
+load mode=light_up tier=INSANE variant=classic source=generated ms=77
+load mode=nonogram tier=BEGINNER variant=null source=generated ms=21
+prefetch mode=nonogram tier=BEGINNER ms=1
+load mode=nonogram tier=INSANE variant=classic source=generated ms=131
+load mode=memory_grid tier=BEGINNER variant=null source=generated ms=0
+prefetch mode=memory_grid tier=BEGINNER ms=0
+load mode=memory_grid tier=INSANE variant=null source=generated ms=0
+load mode=pattern_logic tier=BEGINNER variant=null source=generated ms=2
+prefetch mode=pattern_logic tier=BEGINNER ms=1
+load mode=pattern_logic tier=INSANE variant=null source=generated ms=1
+load mode=color_sort tier=BEGINNER variant=null source=generated ms=1
+prefetch mode=color_sort tier=BEGINNER ms=1
+load mode=color_sort tier=INSANE variant=classic source=generated ms=19
+load mode=dot_connect tier=NORMAL variant=null source=generated ms=228
+load mode=mini_sudoku tier=BEGINNER variant=null source=generated ms=203
+load mode=dot_connect tier=NORMAL variant=null source=resumed ms=2
+load mode=dot_connect tier=NORMAL variant=null source=resumed ms=154
+load mode=n_queens tier=BEGINNER variant=null source=resumed ms=0
+prefetch mode=n_queens tier=BEGINNER ms=0
+load mode=classic_sudoku tier=BEGINNER variant=null source=resumed ms=6
+prefetch mode=classic_sudoku tier=BEGINNER ms=2
+resumed loads: 4
+failures: 0
